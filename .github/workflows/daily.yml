@@ -9,15 +9,15 @@ on:
 
 permissions:
   contents: write  # pour commiter data/veille.db
-
-concurrency:
-  group: veille
-  cancel-in-progress: false
+  actions: write   # pour relancer la chaîne de crawl si elle s'est arrêtée
 
 jobs:
   daily:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    concurrency:
+      group: veille
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,3 +59,19 @@ jobs:
             git pull --rebase --autostash
             git push
           fi
+
+      - name: Relancer la chaîne de crawl (filet de sécurité)
+        if: ${{ !cancelled() && vars.CRAWL_CHAIN != 'off' }}
+        run: |
+          running=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml \
+            --status in_progress --json databaseId --jq length)
+          queued=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml \
+            --status queued --json databaseId --jq length)
+          if [ "$running" = 0 ] && [ "$queued" = 0 ]; then
+            gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Chaîne de crawl relancée."
+          else
+            echo "Chaîne de crawl déjà active."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}

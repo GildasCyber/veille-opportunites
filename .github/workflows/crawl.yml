@@ -4,6 +4,12 @@
 # éviter un commit toutes les 15 min. Le workflow quotidien la commite une fois par
 # jour dans le dépôt : sauvegarde, et activité qui garde les tâches planifiées actives
 # (GitHub les coupe après 60 jours sans activité sur un dépôt public).
+#
+# Relance en chaîne : le planning de GitHub est parfois très en retard, voire muet
+# pendant des heures. Après chaque run, le job `relaunch` attend le prochain créneau
+# puis relance ce workflow (un déclenchement workflow_dispatch par GITHUB_TOKEN est
+# autorisé par GitHub). Pour arrêter la chaîne : créer la variable de dépôt
+# CRAWL_CHAIN = off (Settings → Secrets and variables → Actions → Variables).
 name: crawl
 
 on:
@@ -15,15 +21,15 @@ on:
 permissions:
   contents: read
 
-# Un seul run à la fois, partagé avec daily.yml (N2).
-concurrency:
-  group: veille
-  cancel-in-progress: false
-
 jobs:
   crawl:
     runs-on: ubuntu-latest
     timeout-minutes: 10
+    # Un seul crawl à la fois, partagé avec daily.yml (N2). Placé sur le job et non
+    # sur le workflow, pour que l'attente du job relaunch ne bloque personne.
+    concurrency:
+      group: veille
+      cancel-in-progress: false
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -52,3 +58,19 @@ jobs:
         with:
           path: data/veille.db
           key: veille-db-${{ github.run_id }}-${{ github.run_attempt }}
+
+  relaunch:
+    needs: crawl
+    # Relance même si le crawl a échoué, mais pas si le run a été annulé à la main.
+    if: ${{ !cancelled() && vars.CRAWL_CHAIN != 'off' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      actions: write  # nécessaire pour lancer un workflow
+    steps:
+      - name: Attendre le prochain créneau (13 min)
+        run: sleep 780
+      - name: Relancer crawl
+        run: gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+        env:
+          GH_TOKEN: ${{ github.token }}
