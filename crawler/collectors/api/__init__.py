@@ -27,11 +27,26 @@ def api_adapter(host: str) -> Callable[[Adapter], Adapter]:
 @register("api")
 async def collect_api(source: Source, client: PoliteClient) -> CollectResult:
     host = urlsplit(source.url).netloc.lower()
-    adapter = ADAPTERS.get(host)
+    adapter = ADAPTERS.get(host) or next(
+        (func for key, func in ADAPTERS.items()  # « *.recruitee.com » : tout sous-domaine
+         if key.startswith("*.") and host.endswith(key[1:])), None)
     if adapter is None:
         raise UnsupportedSource(f"pas encore d'adaptateur API pour {host}")
     return CollectResult(kind="items", items=await adapter(source, client))
 
 
 # Import des adaptateurs pour qu'ils s'enregistrent (un par ligne).
-from crawler.collectors.api import ctftime, greenhouse, lever  # noqa: E402, F401
+from crawler.collectors.api import (  # noqa: E402, F401
+    ashby,
+    ctftime,
+    devpost,
+    github,
+    greenhouse,
+    hn_algolia,
+    lever,
+    recruitee,
+    reliefweb,
+    remoteok,
+    remotive,
+    workable,
+)
