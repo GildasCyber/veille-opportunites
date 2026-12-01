@@ -96,11 +96,14 @@ async def test_error_counts_failures_and_does_not_stop_others():
         assert db.get_snapshot("good").statut == "ok"
 
 
-async def test_unsupported_method_is_an_error_not_a_crash():
+async def test_method_without_collector_waits_quietly():
     site, tg = FakeSite(page("x")), Telegram()
     with Storage(":memory:") as db:
         db.sync_sources([make_source(methode="navigateur")])
         r = await run_once(db, site, tg, datetime.now(UTC))
+        assert r.checked == 0 and r.errors == []
+        # Vérifiée à la main (--source), elle donne un message clair au lieu de planter.
+        r = await run_once(db, site, tg, datetime.now(UTC), only=["ex"])
         assert "aucun collecteur" in r.errors[0]
 
 

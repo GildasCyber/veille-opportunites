@@ -29,14 +29,20 @@ def select_sources(
     priorities: Iterable[str],
     only: Iterable[str] = (),
     force: bool = False,
+    supported: Iterable[str] | None = None,
 ) -> list[Source]:
     """Sources à vérifier pendant ce run.
 
-    `only` restreint à quelques id (test manuel) ; `force` ignore la fréquence.
+    `only` restreint à quelques id (test manuel) ; `force` ignore la fréquence ;
+    `supported` liste les méthodes qui ont un collecteur : les autres (navigateur, mail…)
+    attendent leur version, sans compter comme une erreur.
     """
     speeds, priorities, only = set(speeds), set(priorities), set(only)
+    methods = set(supported) if supported is not None else None
     chosen = []
     for src in sources:
+        if methods is not None and src.methode not in methods and not only:
+            continue
         if only:
             if src.id not in only:
                 continue

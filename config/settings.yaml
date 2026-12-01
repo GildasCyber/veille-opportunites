@@ -20,8 +20,8 @@ detection:
 run:
   # Durée cible d'un run (N2) : on arrête de lancer de nouvelles sources après ce délai.
   time_budget_s: 270
-  # Les sources de ces priorités sont surveillées (les lignes v1/v2 attendent leur version).
-  priorities: [v0]
+  # Les sources de ces priorités sont surveillées (les lignes v2 attendent leur version).
+  priorities: [v0, v1]
 
 alerts:
   # Familles qui ne déclenchent jamais d'alerte : elles servent à découvrir (section 2).

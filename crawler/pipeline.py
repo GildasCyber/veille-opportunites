@@ -18,7 +18,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from crawler.classify import Rules, classify
-from crawler.collectors import get_collector
+from crawler.collectors import REGISTRY, get_collector
 from crawler.collectors.base import CollectResult, Item, UnsupportedSource, filter_items
 from crawler.collectors.keyword import keyword_settings, keyword_sources
 from crawler.dedup import deduplicate
@@ -260,7 +260,11 @@ async def run(
             for s in sources}
     run_cfg = settings.get("run", {})
     due = select_sources(sources, last, now, speeds, run_cfg.get("priorities", ["v0"]),
-                         only=only, force=force)
+                         only=only, force=force, supported=REGISTRY)
+    waiting = sorted({s.methode for s in sources if s.methode not in REGISTRY})
+    if waiting:
+        log.info("Méthodes sans collecteur pour l'instant (sources ignorées) : %s",
+                 ", ".join(waiting))
     # Recherche par mots-clés (palier 3) : avec les sources C, par roulement.
     speeds, only = list(speeds), list(only)
     if "C" in speeds or only:

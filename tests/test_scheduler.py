@@ -30,3 +30,18 @@ def test_only_and_force():
     assert [s.id for s in select_sources(sources, last, NOW, ["B"], ["v0"], only=["x"])] == ["x"]
     assert select_sources(sources, last, NOW, ["B"], ["v0"]) == []
     assert [s.id for s in select_sources(sources, last, NOW, ["B"], ["v0"], force=True)] == ["y"]
+
+
+def test_methods_without_collector_are_skipped():
+    from datetime import UTC, datetime
+
+    from crawler.scheduler import select_sources
+    from tests.conftest import make_source
+
+    srcs = [make_source(id="a"), make_source(id="b", methode="navigateur")]
+    now = datetime(2026, 12, 1, tzinfo=UTC)
+    chosen = select_sources(srcs, {}, now, ["B"], ["v0"], supported={"html"})
+    assert [s.id for s in chosen] == ["a"]
+    # Un test manuel (--source) garde la source, pour voir le message d'erreur.
+    chosen = select_sources(srcs, {}, now, ["B"], ["v0"], only=["b"], supported={"html"})
+    assert [s.id for s in chosen] == ["b"]
