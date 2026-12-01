@@ -27,7 +27,15 @@ alerts:
   # Familles qui ne déclenchent jamais d'alerte : elles servent à découvrir (section 2).
   silent_families: ["Sites relais", "Outils de découverte"]
 
-# Poids du score et seuils (utilisés à partir de la v1, section 5).
+# Poids du score et seuils (F9, section 5). Ajustables avec les retours /ignore et /postule.
 score:
-  immediate_threshold: 70
-  digest_threshold: 40
+  immediate_threshold: 70  # score ≥ 70 : alerte Telegram immédiate
+  digest_threshold: 40     # 40 à 69 : résumé quotidien ; < 40 : archive
+  eligibility: {admis: 40, inconnu: 20, exclu: 0}
+  domain: {principal: 25, informatique: 10, autre: 0}  # principal = cyber, ia, reseaux, cloud
+  cost: {gratuit: 15, partiel: 8, inconnu: 4, payant: 0}
+  urgency: {semaine: 20, mois: 10, autre: 5}  # semaine aussi pour toute source de vitesse B
+  urgency_days: {semaine: 7, mois: 30}
+  # Un domaine qui ressemble à ce point (0 à 100) à celui d'une source connue, sans être
+  # le même, est signalé comme imitation.
+  lookalike_similarity: 85

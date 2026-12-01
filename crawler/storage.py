@@ -12,7 +12,7 @@ from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
-from crawler.models import Keyword, Source
+from crawler.models import Keyword, Opportunity, Source
 
 SCHEMA = """
 CREATE TABLE IF NOT EXISTS sources (
@@ -71,7 +71,10 @@ CREATE TABLE IF NOT EXISTS opportunities (
     premiere_source TEXT,
     score INTEGER,
     drapeaux TEXT,
-    statut TEXT
+    statut TEXT,
+    extrait TEXT,
+    raison TEXT,
+    vu_le TEXT
 );
 CREATE TABLE IF NOT EXISTS editions (
     programme_id TEXT NOT NULL,
@@ -97,6 +100,11 @@ CREATE TABLE IF NOT EXISTS feedback (
 );
 """
 
+# Colonnes ajoutées en v1 : `_migrate` les crée dans une base de la v0.
+NEW_COLUMNS = {"opportunities": ["extrait", "raison", "vu_le"]}
+OPPORTUNITY_COLUMNS = list(Opportunity.model_fields)
+JSON_FIELDS = {"domaines", "eligibilite", "drapeaux"}
+
 
 @dataclass
 class Snapshot:
@@ -121,6 +129,18 @@ class Storage:
         self.conn = sqlite3.connect(str(path))
         self.conn.row_factory = sqlite3.Row
         self.conn.executescript(SCHEMA)
+        self._migrate()
+
+    def _migrate(self) -> None:
+        """Ajoute les colonnes apparues après la création d'une base existante.
+
+        La base de la v0 vit dans le cache d'Actions : on la complète au lieu de la recréer.
+        """
+        present = {row["name"] for row in self.conn.execute("PRAGMA table_info(opportunities)")}
+        with self.conn:
+            for column in NEW_COLUMNS["opportunities"]:
+                if column not in present:
+                    self.conn.execute(f"ALTER TABLE opportunities ADD COLUMN {column} TEXT")
 
     def close(self) -> None:
         self.conn.close()
@@ -207,6 +227,63 @@ class Storage:
                 " VALUES (?, ?, ?, ?, ?)",
                 (opportunity_id, source_id, channel, level, sent_at),
             )
+
+    def has_alert(self, opportunity_id: str, level: str) -> bool:
+        row = self.conn.execute(
+            "SELECT 1 FROM alerts WHERE opportunity_id = ? AND niveau = ? LIMIT 1",
+            (opportunity_id, level),
+        ).fetchone()
+        return row is not None
+
+    # --- Fiches (F6 à F9) ------------------------------------------------------
+
+    def save_opportunity(self, opp: Opportunity) -> None:
+        """Crée ou remplace une fiche (la fusion avec une fiche existante est faite par F8)."""
+        data = opp.model_dump(mode="json")
+        values = [json.dumps(data[c], ensure_ascii=False) if c in JSON_FIELDS else data[c]
+                  for c in OPPORTUNITY_COLUMNS]
+        columns = ", ".join(OPPORTUNITY_COLUMNS)
+        marks = ", ".join("?" for _ in OPPORTUNITY_COLUMNS)
+        with self.conn:
+            self.conn.execute(
+                f"INSERT OR REPLACE INTO opportunities ({columns}) VALUES ({marks})",  # noqa: S608
+                values,
+            )
+
+    def _row_to_opportunity(self, row: sqlite3.Row) -> Opportunity:
+        data = {k: row[k] for k in OPPORTUNITY_COLUMNS}
+        for key in JSON_FIELDS:
+            data[key] = json.loads(data[key]) if data[key] else None
+        return Opportunity.model_validate({k: v for k, v in data.items() if v is not None})
+
+    def get_opportunity(self, opportunity_id: str) -> Opportunity | None:
+        row = self.conn.execute("SELECT * FROM opportunities WHERE id = ?",
+                                (opportunity_id,)).fetchone()
+        return self._row_to_opportunity(row) if row else None
+
+    def find_by_short_id(self, short_id: str) -> list[Opportunity]:
+        rows = self.conn.execute("SELECT * FROM opportunities WHERE id LIKE ?",
+                                 (short_id.lower() + "%",)).fetchall()
+        return [self._row_to_opportunity(r) for r in rows]
+
+    def list_opportunities(self, since: str | None = None,
+                           statuses: Iterable[str] | None = None) -> list[Opportunity]:
+        """Fiches vues depuis `since` (date ISO), éventuellement filtrées par statut."""
+        query, params = "SELECT * FROM opportunities WHERE 1 = 1", []
+        if since:
+            query += " AND COALESCE(NULLIF(vu_le, ''), premiere_detection) >= ?"
+            params.append(since)
+        if statuses is not None:
+            wanted = list(statuses)
+            query += f" AND statut IN ({', '.join('?' for _ in wanted)})"
+            params += wanted
+        rows = self.conn.execute(query + " ORDER BY premiere_detection", params).fetchall()
+        return [self._row_to_opportunity(r) for r in rows]
+
+    def set_status(self, opportunity_id: str, status: str) -> None:
+        with self.conn:
+            self.conn.execute("UPDATE opportunities SET statut = ? WHERE id = ?",
+                              (status, opportunity_id))
 
     def count(self, table: str) -> int:
         if table not in {"sources", "keywords", "snapshots", "opportunities", "editions",

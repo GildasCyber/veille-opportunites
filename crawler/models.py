@@ -2,6 +2,7 @@
 
 from __future__ import annotations
 
+from datetime import date
 from typing import Literal
 
 from pydantic import BaseModel, Field, field_validator
@@ -95,3 +96,53 @@ class Keyword(BaseModel):
     @classmethod
     def _bool(cls, v: object) -> bool:
         return parse_bool(v)
+
+
+# --- Fiches d'opportunité (section 4, v1) -----------------------------------
+
+Cost = Literal["gratuit", "partiel", "payant", "inconnu"]
+Status = Literal["nouveau", "alerté", "postulé", "ignoré", "à préparer", "expiré"]
+DOMAINS = ("cyber", "ia", "reseaux", "cloud", "informatique", "autre")
+
+
+class Eligibility(BaseModel):
+    """Qui peut candidater, d'après le texte (vide = inconnu)."""
+
+    regions: list[str] = []  # zones admises repérées : « Burkina Faso », « Afrique », « Monde »…
+    exclus: list[str] = []  # restrictions repérées : « US uniquement », « citoyens UE »…
+    a_distance: bool | None = None
+    age_max: int | None = None
+    diplome: str | None = None
+
+
+class Opportunity(BaseModel):
+    """Une fiche structurée (table `opportunities`)."""
+
+    id: str
+    titre: str
+    organisation: str = ""
+    type: str = ""
+    famille: str = ""
+    vitesse: str = ""
+    domaines: list[str] = []
+    eligibilite: Eligibility = Field(default_factory=Eligibility)
+    cout: Cost = "inconnu"
+    langue: str = ""
+    ouverture: date | None = None
+    date_limite: date | None = None
+    debut: date | None = None
+    url: str = ""
+    source_id: str = ""
+    premiere_detection: str = ""  # date ISO de la première détection (F8)
+    premiere_source: str = ""
+    score: int = 0
+    drapeaux: list[str] = []  # « arnaque : … » ou « périmée : … », avec la raison
+    statut: Status = "nouveau"
+    extrait: str = ""  # texte d'origine, coupé : sert à l'alerte et au tableau de bord
+    raison: str = ""  # détail du score, affiché dans l'alerte
+    vu_le: str = ""  # dernière fois que la fiche a été revue sur une source
+
+    @property
+    def short_id(self) -> str:
+        """Identifiant court pour les retours Telegram (/postule <id>)."""
+        return self.id[:6]
