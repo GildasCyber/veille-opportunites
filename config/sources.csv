@@ -70,3 +70,4 @@ reddit-hiring,Reddit — r/forhire et r/hiring,Communautés tech,Emploi,https://
 f5bot,F5Bot,Communautés tech,Toutes,https://f5bot.com/,mail,B,30,v2,oui,Monde,en,,Burkina; scholarship Africa; free bootcamp,"Alertes mail gratuites sur Reddit et HN, lues dans la boîte dédiée"
 crtsh,crt.sh,Outils de découverte,Toutes,https://crt.sh/,api,C,1440,v2,oui,Monde,en,,careers.; jobs.; recrutement.,Découverte de sous-domaines d'organisations (F12)
 telegram-canaux,Canaux Telegram d'opportunités,Messageries,Toutes,https://t.me/,telegram,B,30,v2,oui,Afrique,fr,,,Liste des canaux publics à constituer ; session Telethon dans GitHub Secrets
+test-page,Page de test du crawler,Test,Toutes,https://gildascyber.github.io/veille-opportunites/test-page.html,html,B,15,v0,oui,Monde,fr,#annonce,ouvert; ouvertes,"Test d'acceptation v0 : modifier docs/test-page.html, alerte attendue en moins de 30 min"

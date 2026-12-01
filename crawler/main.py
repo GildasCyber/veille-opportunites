@@ -13,6 +13,7 @@ from crawler.http import HttpSettings, PoliteClient
 from crawler.logsafe import setup_logging
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
+from crawler.probe import probe, to_markdown
 from crawler.registry import load_keywords, load_sources
 from crawler.storage import Storage
 
@@ -55,6 +56,30 @@ def cmd_run(args: argparse.Namespace) -> int:
     return asyncio.run(go())
 
 
+def cmd_probe(args: argparse.Namespace) -> int:
+    """Teste des sources (par id ou par priorité) sans base ni alerte."""
+    settings = config.load_settings(Path(args.settings))
+    loaded = load_sources(Path(args.sources))
+    wanted = set(args.source or [])
+    chosen = [s for s in loaded.items
+              if (s.id in wanted) or (not wanted and s.priorite == args.priority)]
+    if not chosen:
+        log.error("Aucune source à tester (vérifie --source ou --priority)")
+        return 2
+
+    async def go() -> list:
+        async with PoliteClient(HttpSettings.from_dict(settings.get("http"))) as client:
+            return await probe(chosen, client, settings)
+
+    results = asyncio.run(go())
+    report = to_markdown(results)
+    print(report)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as f:
+            f.write("## Test des sources\n\n" + report + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="crawler",
@@ -79,6 +104,14 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--keywords", default=str(config.KEYWORDS_CSV))
     p_run.add_argument("--settings", default=str(config.SETTINGS_YAML))
     p_run.set_defaults(func=cmd_run)
+
+    p_probe = sub.add_parser("probe", help="tester des sources sans rien enregistrer")
+    p_probe.add_argument("--source", action="append", metavar="ID")
+    p_probe.add_argument("--priority", default="v0", help="sans --source : cette priorité")
+    p_probe.add_argument("--summary", help="fichier où ajouter le tableau (Markdown)")
+    p_probe.add_argument("--sources", default=str(config.SOURCES_CSV))
+    p_probe.add_argument("--settings", default=str(config.SETTINGS_YAML))
+    p_probe.set_defaults(func=cmd_probe)
     return parser
 
 

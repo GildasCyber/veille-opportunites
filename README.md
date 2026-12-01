@@ -32,6 +32,21 @@ exporte l'onglet en CSV). Colonnes importantes :
 | `selecteur` | sélecteur CSS de la zone utile (vide = zone par défaut) |
 | `mots_declencheurs` | mots séparés par `;` qui signalent une ouverture |
 
+## Tester une source avant de l'ajouter
+
+```bash
+python -m crawler.main probe --source dgcob          # une source précise
+python -m crawler.main probe --priority v1           # toutes les sources v1
+```
+
+La commande lit robots.txt, télécharge la page, extrait la zone utile et en affiche un
+aperçu, sans rien enregistrer ni alerter. Le workflow `probe` fait la même chose sur GitHub
+dès qu'une pull request modifie `config/sources.csv`.
+
+Pour une source « liste » (`rss`, `api`), `mots_declencheurs` sert de **filtre** : seuls les
+éléments qui contiennent l'un des mots sont suivis. Pour une page (`html`), un mot qui
+apparaît signale une **ouverture probable**.
+
 ## Développement
 
 ```bash
