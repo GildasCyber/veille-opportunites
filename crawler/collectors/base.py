@@ -33,15 +33,13 @@ class CollectResult:
 
     - `kind="page"` : `raw` contient le HTML ; la zone utile est extraite par detect.py.
     - `kind="items"` : `items` contient la liste d'éléments (flux RSS, API).
-    - `not_modified=True` : le serveur a répondu 304, rien n'a changé (F4).
+
+    Une réponse 304 (F4) ne passe pas par ici : le client lève NotModified.
     """
 
     kind: str
     raw: str = ""
     items: list[Item] = field(default_factory=list)
-    not_modified: bool = False
-    etag: str | None = None
-    last_modified: str | None = None
 
 
 Collector = Callable[[Source, PoliteClient], Awaitable[CollectResult]]

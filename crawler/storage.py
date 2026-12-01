@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import sqlite3
 from collections.abc import Iterable
+from dataclasses import dataclass
 from pathlib import Path
 
 from crawler.models import Keyword, Source
@@ -97,6 +98,20 @@ CREATE TABLE IF NOT EXISTS feedback (
 """
 
 
+@dataclass
+class Snapshot:
+    """Dernière capture d'une source (table `snapshots`)."""
+
+    source_id: str
+    contenu_normalise: str | None = None
+    empreinte: str | None = None
+    etag: str | None = None
+    last_modified: str | None = None
+    verifie_le: str | None = None
+    statut: str | None = None
+    echecs_consecutifs: int = 0
+
+
 class Storage:
     """Petite couche au-dessus de sqlite3 ; `Storage(":memory:")` pour les tests."""
 
@@ -164,6 +179,23 @@ class Storage:
             data["actif"] = "oui" if data["actif"] else "non"
             out.append(Source.model_validate(data))
         return out
+
+    # --- Captures (F4, F5) -----------------------------------------------------
+
+    def get_snapshot(self, source_id: str) -> Snapshot | None:
+        row = self.conn.execute("SELECT * FROM snapshots WHERE source_id = ?",
+                                (source_id,)).fetchone()
+        return Snapshot(**dict(row)) if row else None
+
+    def save_snapshot(self, snap: Snapshot) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT OR REPLACE INTO snapshots (source_id, contenu_normalise, empreinte, etag,"
+                " last_modified, verifie_le, statut, echecs_consecutifs)"
+                " VALUES (?, ?, ?, ?, ?, ?, ?, ?)",
+                (snap.source_id, snap.contenu_normalise, snap.empreinte, snap.etag,
+                 snap.last_modified, snap.verifie_le, snap.statut, snap.echecs_consecutifs),
+            )
 
     def count(self, table: str) -> int:
         if table not in {"sources", "keywords", "snapshots", "opportunities", "editions",

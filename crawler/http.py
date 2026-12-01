@@ -34,6 +34,18 @@ class FetchError(Exception):
         self.status = status
 
 
+class NotModified(Exception):  # noqa: N818 (ce n'est pas une erreur : rien n'a changé)
+    """Le serveur a répondu 304 : la page n'a pas changé depuis la dernière visite (F4)."""
+
+
+@dataclass
+class Validators:
+    """En-têtes de validation renvoyés par le serveur (F4)."""
+
+    etag: str | None = None
+    last_modified: str | None = None
+
+
 @dataclass
 class FetchResult:
     url: str
@@ -88,6 +100,9 @@ class PoliteClient:
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self._robots_locks: dict[str, asyncio.Lock] = {}
         self.request_count = 0
+        # F4 : validateurs connus par URL ; le pipeline les charge depuis `snapshots`
+        # avant le run et les relit après.
+        self.validators: dict[str, Validators] = {}
 
     async def __aenter__(self) -> PoliteClient:
         return self
@@ -112,7 +127,7 @@ class PoliteClient:
             interval = max(self.settings.min_interval_per_domain_s, self._crawl_delay(url))
             await self._wait_turn(host, interval)
             self.request_count += 1
-            return await self._client.request(method, url, headers=headers)
+            return await self._client.request(method, url, headers=headers or None)
 
     # --- robots.txt --------------------------------------------------------
 
@@ -159,9 +174,20 @@ class PoliteClient:
     # --- Requête publique --------------------------------------------------
 
     async def get(self, url: str, headers: dict[str, str] | None = None) -> FetchResult:
-        """GET poli. Lève FetchError si interdit par robots.txt ou en échec après 3 essais."""
+        """GET poli. Lève FetchError si interdit par robots.txt ou en échec après 3 essais.
+
+        F4 : si l'URL a déjà été vue, envoie If-None-Match / If-Modified-Since ; un 304
+        lève NotModified, sans retélécharger la page.
+        """
         if not await self.allowed(url):
             raise FetchError("robots", f"interdit par robots.txt : {url}")
+        headers = dict(headers or {})
+        known = self.validators.get(url)
+        if known is not None:
+            if known.etag:
+                headers["If-None-Match"] = known.etag
+            if known.last_modified:
+                headers["If-Modified-Since"] = known.last_modified
         last_error = ""
         last_status: int | None = None
         for attempt in range(1, self.settings.max_attempts + 1):
@@ -171,10 +197,18 @@ class PoliteClient:
                 last_error = f"erreur réseau : {type(exc).__name__}"
                 last_status = None
             else:
+                if resp.status_code == 304:
+                    raise NotModified(url)
                 if resp.status_code not in RETRY_STATUSES:
                     if resp.status_code >= 400:
                         raise FetchError("http", f"HTTP {resp.status_code} sur {url}",
                                          resp.status_code)
+                    etag = resp.headers.get("etag")
+                    last_modified = resp.headers.get("last-modified")
+                    if etag or last_modified:
+                        self.validators[url] = Validators(etag, last_modified)
+                    else:
+                        self.validators.pop(url, None)
                     return FetchResult(url=str(resp.url), status=resp.status_code,
                                        text=resp.text, headers=dict(resp.headers))
                 last_error = f"HTTP {resp.status_code}"
