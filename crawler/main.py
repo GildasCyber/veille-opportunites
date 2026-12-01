@@ -10,6 +10,7 @@ from pathlib import Path
 
 from crawler import __version__, config
 from crawler.http import HttpSettings, PoliteClient
+from crawler.logsafe import setup_logging
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
 from crawler.registry import load_keywords, load_sources
@@ -84,10 +85,7 @@ def build_parser() -> argparse.ArgumentParser:
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s : %(message)s",
-    )
+    setup_logging(args.verbose)
     if args.command is None:
         parser.print_help()
         return 0

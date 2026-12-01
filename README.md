@@ -51,6 +51,11 @@ d'environnement, alimentées par **GitHub Secrets** :
 | `TELEGRAM_BOT_TOKEN` | token du bot donné par @BotFather |
 | `TELEGRAM_CHAT_ID` | identifiant de la conversation qui reçoit les alertes |
 
+Sans ces deux variables, le crawler fonctionne en **mode simulation** : les alertes sont
+écrites dans le journal au lieu de partir sur Telegram. Les valeurs des secrets sont
+masquées (`***`) dans toutes les lignes du journal, et un test vérifie qu'aucun token n'est
+présent dans les fichiers du dépôt.
+
 ## Respect des sites
 
 Le crawler lit et respecte `robots.txt`, n'envoie jamais plus d'une requête toutes les 5 s au
