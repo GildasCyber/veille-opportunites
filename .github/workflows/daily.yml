@@ -1,10 +1,10 @@
-# Chaque jour à 6 h 30 UTC (6 h 30 à Ouagadougou) : sources A (récurrentes) et
+# Chaque jour à 6 h 31 UTC (6 h 31 à Ouagadougou) : sources A (récurrentes) et
 # C (signaux précurseurs), puis commit quotidien de la base dans le dépôt.
 name: daily
 
 on:
   schedule:
-    - cron: "30 6 * * *"
+    - cron: "31 6 * * *"
   workflow_dispatch:
 
 permissions:

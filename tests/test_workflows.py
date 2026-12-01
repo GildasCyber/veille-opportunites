@@ -27,9 +27,9 @@ def test_crawl_runs_every_15_minutes_on_speed_b():
     assert any("--speeds B" in s.get("run", "") for s in steps(data))
 
 
-def test_daily_runs_at_6h30_utc_on_speeds_a_c():
+def test_daily_runs_at_6h31_utc_on_speeds_a_c():
     data = load("daily.yml")
-    assert data["on"]["schedule"][0]["cron"] == "30 6 * * *"
+    assert data["on"]["schedule"][0]["cron"] == "31 6 * * *"
     assert any("--speeds A,C" in s.get("run", "") for s in steps(data))
 
 
