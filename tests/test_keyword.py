@@ -31,6 +31,16 @@ def kw(id: str, moteur: str = "google_news_rss", **extra) -> Keyword:
     return Keyword.model_validate(base)
 
 
+def test_gdelt_url():
+    from crawler.collectors.keyword import gdelt_url
+
+    url = gdelt_url("bourse cybersécurité", "fr", 7)
+    assert url.startswith("https://api.gdeltproject.org/api/v2/doc/doc?query=bourse+cybers")
+    assert "sourcelang%3Afrench" in url and "format=rss" in url and "timespan=7d" in url
+    src = keyword_sources([kw("k1", "gdelt")], SETTINGS)[0]
+    assert src.id == "kw-k1" and src.url.startswith("https://api.gdeltproject.org/")
+
+
 def test_urls():
     url = google_news_url("bourse cybersécurité", "fr", 7)
     assert url.startswith("https://news.google.com/rss/search?q=bourse+cybers")

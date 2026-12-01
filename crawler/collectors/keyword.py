@@ -3,7 +3,10 @@
 Chaque ligne active de `config/keywords.csv` devient une « source » le temps du run,
 interrogée selon sa colonne `moteur` :
 
-- `google_news_rss` : flux RSS de recherche de Google News, dans la langue de la ligne ;
+- `gdelt` : API DOC de GDELT (actualité mondiale, gratuite, sans clé), en flux RSS, filtrée
+  sur la langue de la ligne ;
+- `google_news_rss` : flux RSS de recherche de Google News, dans la langue de la ligne
+  (son robots.txt l'interdit aux robots au 1er décembre 2026 : gardé si cela change) ;
 - `wordpress_search` : recherche RSS (`?s=…&feed=rss2`) des sites WordPress listés dans
   `settings.yaml` (`keywords.wordpress_sites`) ;
 - `google_alerts` : flux RSS d'une alerte Google créée à la main. Son adresse contient un
@@ -61,6 +64,17 @@ def google_news_url(query: str, lang: str, recent_days: int) -> str:
     return f"https://news.google.com/rss/search?q={q}&{GOOGLE_NEWS.get(lang, GOOGLE_NEWS['en'])}"
 
 
+GDELT_LANGS = {"fr": "french", "en": "english"}
+
+
+def gdelt_url(query: str, lang: str, recent_days: int, max_records: int = 50) -> str:
+    """Requête GDELT : les mots entre guillemets restent groupés, la langue filtre."""
+    q = query if lang not in GDELT_LANGS else f"{query} sourcelang:{GDELT_LANGS[lang]}"
+    return (f"https://api.gdeltproject.org/api/v2/doc/doc?query={quote_plus(q)}"
+            f"&mode=artlist&format=rss&timespan={recent_days}d&maxrecords={max_records}"
+            f"&sort=datedesc")
+
+
 def wordpress_url(site: str, query: str) -> str:
     return f"https://{site.strip().strip('/')}/?s={quote_plus(query)}&feed=rss2"
 
@@ -83,7 +97,9 @@ def keyword_sources(keywords: Iterable[Keyword], settings: Mapping[str, Any] | N
         if not kw.actif:
             continue
         base = f"kw-{kw.id}".lower()
-        if kw.moteur == "google_news_rss":
+        if kw.moteur == "gdelt":
+            out.append(_source(kw, base, gdelt_url(kw.requete, kw.langue, days), freq))
+        elif kw.moteur == "google_news_rss":
             out.append(_source(kw, base, google_news_url(kw.requete, kw.langue, days), freq))
         elif kw.moteur == "wordpress_search":
             for site in cfg["wordpress_sites"]:
