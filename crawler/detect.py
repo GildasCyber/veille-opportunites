@@ -47,6 +47,9 @@ RE_COPYRIGHT = re.compile(r"(?:©|\(c\)|copyright)\s*\d{4}(?:\s*[-–]\s*\d{4})?
 RE_SPACES = re.compile(r"\s+")
 # Ligne qui n'est qu'une adresse : souvent de la configuration JavaScript, pas du contenu.
 RE_URL_ONLY = re.compile(r"^(?:https?:)?//\S+$|^/[\w./?=&%-]+$")
+# Ligne d'un seul « mot » de 20 caractères ou plus avec des chiffres : identifiant de
+# session ou de requête, différent à chaque chargement.
+RE_TOKEN_ONLY = re.compile(r"^(?=\S*\d)\S{20,}$")
 
 
 def today_patterns(today: date) -> list[str]:
@@ -62,7 +65,7 @@ def today_patterns(today: date) -> list[str]:
 
 def normalize_line(line: str, today: date | None = None) -> str:
     line = RE_SPACES.sub(" ", line).strip()
-    if not line or RE_URL_ONLY.match(line):
+    if not line or RE_URL_ONLY.match(line) or RE_TOKEN_ONLY.match(line):
         return ""
     for pat in today_patterns(today or date.today()):
         line = re.sub(re.escape(pat), "<DATE_DU_JOUR>", line, flags=re.IGNORECASE)

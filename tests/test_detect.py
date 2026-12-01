@@ -134,3 +134,8 @@ def test_url_only_lines_are_dropped():
     assert normalize_text(text, TODAY) == "Apply now"
     assert normalize_line("Voir https://ex.org pour postuler", TODAY) == \
         "Voir https://ex.org pour postuler"
+
+
+def test_id_like_lines_are_dropped():
+    text = "654c6aaa25ad4751986d2b4fdcf3da6f-b7d405fc-078f\nMicrosoft Datacenter Academy\n2027"
+    assert normalize_text(text, TODAY) == "Microsoft Datacenter Academy\n2027"
