@@ -197,6 +197,17 @@ class Storage:
                  snap.last_modified, snap.verifie_le, snap.statut, snap.echecs_consecutifs),
             )
 
+    # --- Alertes (F10) ---------------------------------------------------------
+
+    def record_alert(self, source_id: str, channel: str, level: str, sent_at: str,
+                     opportunity_id: str | None = None) -> None:
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO alerts (opportunity_id, source_id, canal, niveau, envoyee_le)"
+                " VALUES (?, ?, ?, ?, ?)",
+                (opportunity_id, source_id, channel, level, sent_at),
+            )
+
     def count(self, table: str) -> int:
         if table not in {"sources", "keywords", "snapshots", "opportunities", "editions",
                          "alerts", "feedback"}:

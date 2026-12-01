@@ -41,7 +41,8 @@ def make_client(handler: Handler, clock: FakeClock | None = None,
 
 def make_source(**kw: object) -> Source:
     base: dict[str, object] = dict(id="ex", organisation="Exemple", url="https://ex.org/page",
-                                   methode="html", vitesse="B", frequence_min=30)
+                                   methode="html", vitesse="B", frequence_min=30,
+                                   priorite="v0")
     base.update(kw)
     return Source.model_validate(base)
 

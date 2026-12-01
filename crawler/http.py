@@ -99,6 +99,7 @@ class PoliteClient:
         self._host_locks: dict[str, asyncio.Lock] = {}
         self._robots: dict[str, urllib.robotparser.RobotFileParser | None] = {}
         self._robots_locks: dict[str, asyncio.Lock] = {}
+        self._robots_problems: dict[str, str] = {}  # site -> raison du blocage par prudence
         self.request_count = 0
         # F4 : validateurs connus par URL ; le pipeline les charge depuis `snapshots`
         # avant le run et les relit après.
@@ -151,17 +152,20 @@ class PoliteClient:
                 resp = await self._send("GET", f"{origin}/robots.txt", None)
             except httpx.HTTPError as exc:
                 # Prudence : sans robots.txt lisible, on ne visite pas le site pendant ce run.
-                log.warning("robots.txt illisible pour %s (%s) : site ignoré", origin, exc)
+                log.warning("robots.txt illisible pour %s (%s) : site ignoré", origin,
+                            type(exc).__name__)
+                self._robots_problems[origin] = f"robots.txt illisible ({type(exc).__name__})"
                 parser.disallow_all = True
             else:
-                if resp.status_code in (401, 403):
-                    parser.disallow_all = True
-                elif resp.status_code >= 500:
+                # Règles de la norme RFC 9309 : robots.txt absent (4xx) = tout est permis ;
+                # serveur en erreur (5xx) = on s'abstient.
+                if resp.status_code >= 500:
                     log.warning("robots.txt de %s en erreur %d : site ignoré", origin,
                                 resp.status_code)
+                    self._robots_problems[origin] = f"robots.txt en erreur {resp.status_code}"
                     parser.disallow_all = True
                 elif resp.status_code >= 400:
-                    parser.allow_all = True  # pas de robots.txt = tout est permis
+                    parser.allow_all = True
                 else:
                     parser.parse(resp.text.splitlines())
             self._robots[origin] = parser
@@ -180,6 +184,10 @@ class PoliteClient:
         lève NotModified, sans retélécharger la page.
         """
         if not await self.allowed(url):
+            parts = urlsplit(url)
+            problem = self._robots_problems.get(f"{parts.scheme}://{parts.netloc}")
+            if problem:
+                raise FetchError("robots", f"{problem} : site ignoré par prudence")
             raise FetchError("robots", f"interdit par robots.txt : {url}")
         headers = dict(headers or {})
         known = self.validators.get(url)
