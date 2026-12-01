@@ -14,9 +14,9 @@ def load(name: str) -> dict:
     return data
 
 
-def steps(data: dict) -> list[dict]:
-    (job,) = data["jobs"].values()
-    return job["steps"]
+def steps(data: dict, job: str | None = None) -> list[dict]:
+    jobs = data["jobs"]
+    return jobs[job or next(iter(jobs))]["steps"]
 
 
 def test_crawl_runs_every_15_minutes_on_speed_b():
@@ -34,15 +34,30 @@ def test_daily_runs_at_6h31_utc_on_speeds_a_c():
 
 
 def test_single_run_at_a_time_shared_group():
-    for name in ("crawl.yml", "daily.yml"):
-        conc = load(name)["concurrency"]
+    for name, job in (("crawl.yml", "crawl"), ("daily.yml", "daily")):
+        conc = load(name)["jobs"][job]["concurrency"]
         assert conc == {"group": "veille", "cancel-in-progress": False}
 
 
 def test_runs_have_a_timeout():
     for name in ("crawl.yml", "daily.yml", "ci.yml"):
-        (job,) = load(name)["jobs"].values()
-        assert job["timeout-minutes"] <= 10
+        for job in load(name)["jobs"].values():
+            assert job["timeout-minutes"] <= 20
+
+
+def test_crawl_relaunches_itself_unless_disabled():
+    data = load("crawl.yml")
+    relaunch = data["jobs"]["relaunch"]
+    assert relaunch["needs"] == "crawl"
+    assert "CRAWL_CHAIN != 'off'" in relaunch["if"]
+    assert relaunch["permissions"] == {"actions": "write"}
+    assert any("gh workflow run crawl.yml" in s.get("run", "") for s in relaunch["steps"])
+    sleep = next(s for s in relaunch["steps"] if s.get("run", "").startswith("sleep"))
+    assert 600 <= int(sleep["run"].split()[1]) <= 840  # un run toutes les 15 min environ
+
+
+def test_daily_revives_the_crawl_chain():
+    assert any("gh workflow run crawl.yml" in s.get("run", "") for s in steps(load("daily.yml")))
 
 
 def test_secrets_come_from_github_secrets_only():
@@ -57,4 +72,4 @@ def test_secrets_come_from_github_secrets_only():
 def test_only_daily_can_write_to_the_repository():
     assert load("crawl.yml")["permissions"] == {"contents": "read"}
     assert load("ci.yml")["permissions"] == {"contents": "read"}
-    assert load("daily.yml")["permissions"] == {"contents": "write"}
+    assert load("daily.yml")["permissions"]["contents"] == "write"

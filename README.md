@@ -17,6 +17,19 @@ coûte rien. Le cahier des charges complet est dans
 3. **Détection** : on compare la zone utile de la page à la capture précédente.
 4. **Alerte** : chaque changement d'une source surveillée part sur Telegram.
 
+## Exécution sur GitHub Actions
+
+| Workflow | Quand | Travail |
+| --- | --- | --- |
+| `crawl` | toutes les 15 min | sources B, alertes immédiates |
+| `daily` | chaque jour à 6 h 31 UTC | sources A et C, commit quotidien de la base |
+| `probe` | PR qui modifie `sources.csv` | test des sources, sans alerte |
+| `ci` | chaque push et PR | ruff et pytest |
+
+Le planning de GitHub peut prendre des heures de retard. `crawl` se relance donc lui-même
+13 min après chaque run (et `daily` relance la chaîne si elle s'est arrêtée). Pour couper
+cette relance : crée la variable de dépôt `CRAWL_CHAIN` avec la valeur `off`.
+
 ## Ajouter une source
 
 Ajoute une ligne dans `config/sources.csv` (ou dans la feuille « Registre des sources », puis
