@@ -9,7 +9,7 @@ name: crawl
 on:
   schedule:
     # Minutes décalées de l'heure pile, où GitHub est le plus chargé.
-    - cron: "7,22,37,52 * * * *"
+    - cron: "8,23,38,53 * * * *"
   workflow_dispatch:
 
 permissions:
