@@ -217,6 +217,16 @@ class Storage:
                  snap.last_modified, snap.verifie_le, snap.statut, snap.echecs_consecutifs),
             )
 
+    def failing_sources(self, min_failures: int) -> list[tuple[str, int, str]]:
+        """Sources actives en échec depuis au moins `min_failures` vérifications."""
+        rows = self.conn.execute(
+            "SELECT s.source_id, s.echecs_consecutifs, s.statut FROM snapshots s"
+            " JOIN sources r ON r.id = s.source_id"
+            " WHERE s.echecs_consecutifs >= ? ORDER BY s.echecs_consecutifs DESC, s.source_id",
+            (min_failures,),
+        ).fetchall()
+        return [(r[0], r[1], r[2] or "") for r in rows]
+
     # --- Alertes (F10) ---------------------------------------------------------
 
     def record_alert(self, source_id: str, channel: str, level: str, sent_at: str,

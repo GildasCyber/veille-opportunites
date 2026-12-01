@@ -6,11 +6,13 @@ import argparse
 import asyncio
 import logging
 import sys
+from datetime import UTC, datetime
 from pathlib import Path
 
 from crawler import __version__, config
 from crawler.http import HttpSettings, PoliteClient
 from crawler.logsafe import setup_logging
+from crawler.notify.digest import send_digest
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
 from crawler.probe import probe, to_markdown
@@ -52,6 +54,21 @@ def cmd_run(args: argparse.Namespace) -> int:
                                    only=args.source or [], force=args.force)
         # Une source en erreur ne fait pas échouer le run ; une erreur interne, si.
         return 1 if any(e.startswith("erreur interne") for e in report.errors) else 0
+
+    return asyncio.run(go())
+
+
+def cmd_digest(args: argparse.Namespace) -> int:
+    """Résumé quotidien : fiches 40 à 69, dates limites proches, sources en échec."""
+    settings = config.load_settings(Path(args.settings))
+    notifier = TelegramNotifier.from_env()
+
+    async def go() -> int:
+        with Storage(args.db) as db:
+            digest = await send_digest(db, notifier, datetime.now(UTC), settings.get("score"))
+        log.info("Résumé envoyé : %d fiches, %d dates limites, %d sources en échec",
+                 len(digest.to_review), len(digest.deadlines), len(digest.broken))
+        return 0
 
     return asyncio.run(go())
 
@@ -104,6 +121,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_run.add_argument("--keywords", default=str(config.KEYWORDS_CSV))
     p_run.add_argument("--settings", default=str(config.SETTINGS_YAML))
     p_run.set_defaults(func=cmd_run)
+
+    p_digest = sub.add_parser("digest", help="envoyer le résumé quotidien (section 6)")
+    p_digest.add_argument("--settings", default=str(config.SETTINGS_YAML))
+    p_digest.set_defaults(func=cmd_digest)
 
     p_probe = sub.add_parser("probe", help="tester des sources sans rien enregistrer")
     p_probe.add_argument("--source", action="append", metavar="ID")
