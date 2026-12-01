@@ -1,0 +1,59 @@
+# Textes d'annonces (inspirés d'annonces réelles, raccourcis) et ce que F6 doit en tirer.
+# Champs absents = non vérifiés ; null = doit rester inconnu.
+- name: bourse master FR entièrement financée
+  text: |
+    Bourse de master en cybersécurité 2027 entièrement financée, ouverte aux étudiants
+    d'Afrique de l'Ouest. Date limite de candidature : 15 janvier 2027. Diplôme de licence requis.
+    Rentrée le 1er septembre 2027.
+  expect: {date_limite: 2027-01-15, debut: 2027-09-01, cout: gratuit, langue: fr,
+           regions: ["Afrique de l'Ouest", "Afrique"], diplome: Licence}
+- name: scholarship EN fully funded Africa
+  text: |
+    Fully funded Masters scholarship in Artificial Intelligence for African students.
+    Applications open on December 1, 2026 and the deadline is March 31, 2027.
+  expect: {ouverture: 2026-12-01, date_limite: 2027-03-31, cout: gratuit, langue: en,
+           regions: [Afrique]}
+- name: bootcamp gratuit à distance
+  text: |
+    Bootcamp cloud gratuit de 12 semaines, 100 % online, ouvert à tous les pays.
+    Inscriptions jusqu'au 20/12/2026.
+  expect: {date_limite: 2026-12-20, cout: gratuit, a_distance: true, regions: [Monde]}
+- name: emploi réservé aux États-Unis
+  text: |
+    Security Engineer. You must be authorized to work in the United States. On-site in Austin.
+  expect: {exclus: ["États-Unis uniquement"], a_distance: false, cout: inconnu,
+           date_limite: null}
+- name: emploi remote EMEA
+  text: "Cloud Network Engineer | Remote - EMEA | Full-time"
+  expect: {a_distance: true, regions: [EMEA], langue: en}
+- name: conférence avec frais
+  text: |
+    Annual Security Summit. Registration fee: $450. Event date: 12 May 2027.
+  expect: {cout: payant, debut: 2027-05-12}
+- name: bourse partielle
+  text: "Partial scholarship (tuition waiver) for developing countries. Apply by 2027-02-28."
+  expect: {cout: partiel, date_limite: 2027-02-28, regions: ["Pays en développement"]}
+- name: limite d'âge FR
+  text: "Programme ouvert aux jeunes Burkinabè âgés de 18 à 35 ans. Clôture le 10 février 2027."
+  expect: {age_max: 35, regions: [Burkina Faso], date_limite: 2027-02-10, langue: fr}
+- name: limite d'âge EN
+  text: "Open to applicants under 30 years from all nationalities. Closing date: Jan 5, 2027"
+  expect: {age_max: 30, regions: [Monde], date_limite: 2027-01-05}
+- name: CTF en ligne
+  text: "Africa Cyber CTF 2027 | Online | 2027-03-14 – 2027-03-15 | https://ctf.ex.org"
+  expect: {regions: [Afrique], date_limite: null}
+- name: doctorat
+  text: |
+    PhD position in network security. A Master's degree is required.
+    Salary 3,200 EUR per month. Deadline 01.04.2027
+  expect: {diplome: Master, cout: inconnu, date_limite: 2027-04-01}
+- name: date américaine
+  text: "Hackathon: submit by 01/15/2027, prizes for all participants"
+  expect: {date_limite: 2027-01-15}
+- name: habilitation
+  text: "Analyst SOC, security clearance required, onsite Paris"
+  expect: {exclus: ["Habilitation de sécurité"], a_distance: false}
+- name: texte sans information
+  text: "Nouvelle page carrières"
+  expect: {cout: inconnu, regions: [], exclus: [], a_distance: null, age_max: null,
+           diplome: null, date_limite: null, ouverture: null, debut: null}
