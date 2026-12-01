@@ -1,0 +1,49 @@
+# Mots qui servent au classement (F7). Ajouter un mot = ajouter une ligne, sans code.
+# La recherche ignore les majuscules et les accents ; un mot court (≤ 3 lettres) doit
+# apparaître seul (« ia » ne correspond pas à « Nigeria »).
+
+# Type d'opportunité (section 2) : on choisit, parmi les types de la source, celui dont
+# les mots apparaissent le plus (le titre compte double).
+types:
+  Emploi: [job, jobs, emploi, poste, cdi, cdd, hiring, recrute, recrutement, engineer,
+           ingénieur, analyst, analyste, developer, développeur, full-time, temps plein,
+           position, vacancy, contract, consultant, specialist, officer, intérim]
+  Stage: [stage, stagiaire, intern, internship, alternance, apprenticeship, trainee, graduate program]
+  Formation / bootcamp: [bootcamp, formation, training, academy, académie, course, cours, mooc,
+                         cohort, cohorte, programme de formation, skilling, learn]
+  Certification: [certification, certifié, voucher, bon d'examen, exam, examen, certified]
+  Bourse d'études: [bourse, scholarship, master, masters, msc, phd, doctorat, études,
+                    tuition, admission, university, université]
+  Fellowship / mentorat: [fellowship, fellow, mentorat, mentorship, mentee, gsoc,
+                          summer of code, outreachy]
+  Compétition: [ctf, hackathon, competition, compétition, concours, challenge, contest, prize,
+                prix, olympiad]
+  Conférence / événement: [conference, conférence, summit, sommet, forum, event, événement,
+                           webinar, meetup, salon, travel grant, bourse de voyage]
+  Visite / séminaire: [séminaire, seminar, study tour, voyage d'études, visite]
+  Bêta / accès anticipé: [beta, bêta, early access, accès anticipé, credits, crédits, waitlist,
+                          testeurs]
+  Bug bounty / red teaming: [bug bounty, bounty, red team, red teaming, vulnerability disclosure,
+                             vdp, programme de prime]
+  Volontariat: [volontaire, volunteer, volontariat, unv]
+  Accélérateur / financement: [accelerator, accélérateur, incubator, incubateur, grant,
+                               subvention, funding, financement, startup]
+
+# Domaines (section 4) : une fiche peut en avoir plusieurs.
+domaines:
+  cyber: [cyber, cybersécurité, cybersecurity, security, sécurité informatique, soc, pentest,
+          pentester, ctf, infosec, forensic, forensique, malware, vulnerability, vulnérabilité,
+          red team, blue team, bug bounty, appsec, devsecops, iam, grc, siem]
+  ia: [ia, ai, artificial intelligence, intelligence artificielle, machine learning, deep learning,
+       ml, llm, data science, nlp, computer vision, vision par ordinateur, mlops, genai,
+       générative, generative, neural, réseaux de neurones]
+  reseaux: [network, networking, réseau, réseaux, ccna, cisco, netacad, telecom, télécom,
+            télécommunications, routing, routage, 5g, internet governance, gouvernance de l'internet,
+            icann, isoc, ipv6, sdn]
+  cloud: [cloud, aws, azure, gcp, google cloud, datacenter, data center, centre de données,
+          devops, kubernetes, docker, sre, site reliability, infrastructure, oracle cloud,
+          huawei cloud]
+  # Si aucun des quatre domaines n'est trouvé : « informatique » pour ces mots, sinon « autre ».
+  informatique: [informatique, computer science, software, logiciel, développeur, developer,
+                 programming, programmation, it, tech, technology, technologie, digital, numérique,
+                 data, open source, code, coding]

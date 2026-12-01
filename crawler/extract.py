@@ -244,8 +244,6 @@ def required_degree(text: str) -> str | None:
     return None
 
 
-
-
 # --- Langue ----------------------------------------------------------------------------
 
 FR_WORDS = {"le", "la", "les", "des", "et", "pour", "une", "du", "est", "dans", "avec",
