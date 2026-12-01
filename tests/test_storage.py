@@ -45,3 +45,69 @@ def test_import_config_command(tmp_path):
     with Storage(db_path) as db:
         assert db.count("sources") >= 70
         assert db.count("keywords") >= 20
+
+
+# --- Fiches (v1) ---------------------------------------------------------------
+
+def make_opportunity(**kw):
+    from crawler.models import Eligibility, Opportunity
+
+    base = dict(id="abcdef123456", titre="Bourse master cybersécurité",
+                organisation="Exemple", domaines=["cyber"],
+                eligibilite=Eligibility(regions=["Afrique"], a_distance=False),
+                cout="gratuit", date_limite="2027-01-15", url="https://ex.org/bourse",
+                source_id="ex", premiere_detection="2026-12-01T08:00:00+00:00",
+                premiere_source="ex", drapeaux=["périmée : test"])
+    base.update(kw)
+    return Opportunity.model_validate(base)
+
+
+def test_opportunity_round_trip():
+    from datetime import date
+
+    with Storage(":memory:") as db:
+        opp = make_opportunity()
+        db.save_opportunity(opp)
+        back = db.get_opportunity("abcdef123456")
+        assert back == opp
+        assert back.date_limite == date(2027, 1, 15)
+        assert back.eligibilite.regions == ["Afrique"]
+        assert back.short_id == "abcdef"
+        assert db.find_by_short_id("ABCDEF") == [opp]
+
+
+def test_opportunity_status_and_listing():
+    with Storage(":memory:") as db:
+        db.save_opportunity(make_opportunity())
+        db.save_opportunity(make_opportunity(id="999999", titre="Autre",
+                                             premiere_detection="2026-11-01T00:00:00+00:00"))
+        db.set_status("abcdef123456", "alerté")
+        assert db.get_opportunity("abcdef123456").statut == "alerté"
+        assert [o.id for o in db.list_opportunities(since="2026-11-15")] == ["abcdef123456"]
+        assert [o.id for o in db.list_opportunities(statuses=["nouveau"])] == ["999999"]
+
+
+def test_has_alert_by_opportunity():
+    with Storage(":memory:") as db:
+        assert not db.has_alert("abc", "immediat")
+        db.record_alert("ex", "telegram", "immediat", "2026-12-01T08:00:00", "abc")
+        assert db.has_alert("abc", "immediat")
+        assert not db.has_alert("abc", "resume")
+
+
+def test_v0_database_gets_new_columns(tmp_path):
+    """Une base créée par la v0 (sans les colonnes v1) est complétée à l'ouverture."""
+    import sqlite3
+
+    path = tmp_path / "v0.db"
+    conn = sqlite3.connect(path)
+    conn.execute("CREATE TABLE opportunities (id TEXT PRIMARY KEY, titre TEXT, organisation TEXT,"
+                 " type TEXT, famille TEXT, vitesse TEXT, domaines TEXT, eligibilite TEXT,"
+                 " cout TEXT, langue TEXT, ouverture TEXT, date_limite TEXT, debut TEXT,"
+                 " url TEXT, source_id TEXT, premiere_detection TEXT, premiere_source TEXT,"
+                 " score INTEGER, drapeaux TEXT, statut TEXT)")
+    conn.commit()
+    conn.close()
+    with Storage(path) as db:
+        db.save_opportunity(make_opportunity(extrait="texte"))
+        assert db.get_opportunity("abcdef123456").extrait == "texte"
