@@ -92,3 +92,22 @@ def test_from_env(monkeypatch):
     assert not TelegramNotifier.from_env().dry_run
     monkeypatch.delenv("TELEGRAM_BOT_TOKEN")
     assert TelegramNotifier.from_env().dry_run
+
+
+def test_format_opportunity_has_required_fields():
+    from datetime import date
+
+    from crawler.models import Opportunity
+    from crawler.notify.telegram import format_opportunity
+
+    opp = Opportunity(id="abc123def456", titre="Bourse <IA>", organisation="AIMS",
+                      type="Bourse d'études", date_limite=date(2027, 1, 15), cout="gratuit",
+                      score=85, raison="éligibilité 40 (Afrique)", url="https://ex.org/b?a=1&b=2",
+                      extrait="Bourse <IA>")
+    text = format_opportunity(opp)
+    assert "Nouvelle opportunité" in text and "<b>Bourse &lt;IA&gt;</b>" in text
+    assert "Date limite : 15/01/2027" in text and "85/100" in text
+    assert "éligibilité 40 (Afrique)" in text
+    assert 'href="https://ex.org/b?a=1&amp;b=2"' in text
+    assert "/postule abc123" in text
+    assert "Ouverture probable" in format_opportunity(opp, opened=["ouvert"])

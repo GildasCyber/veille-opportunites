@@ -26,6 +26,9 @@ run:
 alerts:
   # Familles qui ne déclenchent jamais d'alerte : elles servent à découvrir (section 2).
   silent_families: ["Sites relais", "Outils de découverte"]
+  # Sources alertées tout de suite à chaque changement, même déjà vu : la page de test
+  # du test d'acceptation (une modification = une alerte en moins de 30 min).
+  always_immediate: [test-page]
 
 # Poids du score et seuils (F9, section 5). Ajustables avec les retours /ignore et /postule.
 score:

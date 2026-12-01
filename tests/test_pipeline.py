@@ -123,16 +123,17 @@ async def test_failed_telegram_keeps_old_capture_for_retry():
         return httpx.Response(400, json={"description": "chat not found"})
 
     with Storage(":memory:") as db:
-        db.sync_sources([make_source(frequence_min=15)])
+        db.sync_sources([make_source(frequence_min=15, mots_declencheurs="applications open")])
         async with make_client(site.handler) as client:
             notifier = TelegramNotifier("1:fake", "42", transport=httpx.MockTransport(tg_down))
             await run(db, SETTINGS, client, notifier, ["B"], now_fn=lambda: now)
             before = db.get_snapshot("ex").contenu_normalise
-            site.body = page("v2")
+            site.body = page("Applications open")
             r = await run(db, SETTINGS, client, notifier, ["B"],
                           now_fn=lambda: now + timedelta(minutes=15))
         assert r.alerts == 0 and r.errors
         assert db.get_snapshot("ex").contenu_normalise == before  # le changement sera réessayé
+        assert db.count("alerts") == 0
 
 
 async def test_api_items_filtered_by_trigger_words():
@@ -159,3 +160,127 @@ async def test_api_items_filtered_by_trigger_words():
                           now_fn=lambda: now + timedelta(minutes=15))
     assert r.alerts == 1
     assert "Security Fellow" in tg.messages[0] and "Comptable" not in tg.messages[0]
+
+
+# --- v1 : fiches, niveaux d'alerte, une seule alerte par opportunité -------------------
+
+class JobsApi:
+    """Fausse API Greenhouse dont on peut changer la liste d'offres."""
+
+    def __init__(self) -> None:
+        self.jobs: list[dict] = []
+
+    def add(self, title: str, url: str, location: str = "Remote") -> None:
+        self.jobs.append({"title": title, "absolute_url": url, "location": {"name": location}})
+
+    def handler(self, request: httpx.Request) -> httpx.Response:
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, json={"jobs": self.jobs})
+
+
+def api_source(**kw):
+    base = dict(methode="api", url="https://boards-api.greenhouse.io/v1/boards/x/jobs",
+                frequence_min=15, famille="Labos d'IA", types="Emploi; Stage")
+    base.update(kw)
+    return make_source(**base)
+
+
+async def test_same_offer_seen_again_is_alerted_only_once():
+    api, tg = JobsApi(), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([api_source()])
+        async with make_client(api.handler) as client:
+            await run(db, SETTINGS, client, tg.notifier(), ["B"], now_fn=lambda: now)
+            api.add("Security Engineer (AI safety)", "https://ex.org/j/1")
+            r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                          now_fn=lambda: now + timedelta(minutes=15))
+            assert (r.opportunities, r.alerts) == (1, 1)
+            # L'offre disparaît puis revient : même fiche, pas de seconde alerte.
+            api.jobs.clear()
+            await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                      now_fn=lambda: now + timedelta(minutes=30))
+            api.add("Security Engineer (AI safety)", "https://ex.org/j/1?utm_source=x")
+            r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                          now_fn=lambda: now + timedelta(minutes=45))
+        assert r.changes == 1 and r.alerts == 0
+        assert len(tg.messages) == 1
+        opp = db.list_opportunities()[0]
+        assert opp.statut == "alerté" and opp.score >= 70
+        assert opp.domaines == ["cyber", "ia"]
+
+
+async def test_low_score_goes_to_digest_without_message():
+    site, tg = FakeSite(page("Rien")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(frequence_min=15)])
+        await run_once(db, site, tg, now)
+        site.body = page("Nouvelle annonce : poste de comptable")
+        r = await run_once(db, site, tg, now + timedelta(minutes=15))
+        assert (r.opportunities, r.alerts, r.digest) == (1, 0, 1)
+        assert tg.messages == []
+        assert db.list_opportunities()[0].statut == "nouveau"
+
+
+async def test_test_page_alerts_on_every_change():
+    site, tg = FakeSite(page("Candidatures fermées")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    settings = SETTINGS | {"alerts": {"always_immediate": ["test-page"]}}
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="test-page", mots_declencheurs="ouvertes",
+                                     frequence_min=15)])
+        async with make_client(site.handler) as client:
+            for i, status in enumerate(["Candidatures ouvertes", "Candidatures fermées",
+                                        "Candidatures ouvertes"]):
+                at = now + timedelta(minutes=15 * i)
+                await run(db, settings, client, tg.notifier(), ["B"], now_fn=lambda at=at: at)
+                site.body = page(status)
+            await run(db, settings, client, tg.notifier(), ["B"],
+                      now_fn=lambda: now + timedelta(minutes=60))
+        assert len(tg.messages) == 3
+
+
+async def test_relay_never_alerts_but_official_source_does_once():
+    tg = Telegram()
+    relay_api, official_api = JobsApi(), JobsApi()
+
+    def handler(request):
+        api = relay_api if "relay" in request.url.path else official_api
+        return api.handler(request)
+
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([
+            api_source(id="relais", famille="Sites relais", types="Toutes",
+                       url="https://boards-api.greenhouse.io/v1/boards/relay/jobs"),
+            api_source(id="officiel", url="https://boards-api.greenhouse.io/v1/boards/x/jobs",
+                       organisation="Anthropic"),
+        ])
+        async with make_client(handler) as client:
+            await run(db, SETTINGS, client, tg.notifier(), ["B"], now_fn=lambda: now)
+            relay_api.add("Anthropic AI Security Fellowship 2027", "https://relay.org/p/1")
+            r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                          now_fn=lambda: now + timedelta(minutes=15))
+            assert r.alerts == 0
+            official_api.add("Anthropic AI Security Fellowship 2027", "https://ex.org/j/9")
+            r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                          now_fn=lambda: now + timedelta(minutes=30))
+        assert r.alerts == 1 and db.count("opportunities") == 1
+        opp = db.list_opportunities()[0]
+        assert opp.premiere_source == "relais" and opp.url == "https://ex.org/j/9"
+
+
+async def test_scam_is_saved_with_reason_but_never_alerted():
+    api, tg = JobsApi(), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([api_source()])
+        async with make_client(api.handler) as client:
+            await run(db, SETTINGS, client, tg.notifier(), ["B"], now_fn=lambda: now)
+            api.add("Cyber security job, visa garanti", "https://ex.org/j/2")
+            r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
+                          now_fn=lambda: now + timedelta(minutes=15))
+        assert (r.alerts, r.excluded) == (0, 1)
+        assert db.list_opportunities()[0].drapeaux[0].startswith("arnaque")
