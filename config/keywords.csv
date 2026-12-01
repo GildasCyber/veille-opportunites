@@ -1,0 +1,23 @@
+id,requete,langue,type,domaine,moteur,actif
+k01,bourse master informatique 2027,fr,Bourse d'études,informatique,google_news_rss,oui
+k02,bourse entièrement financée cybersécurité,fr,Bourse d'études,cyber,google_news_rss,oui
+k03,fully funded scholarship cybersecurity Africans,en,Bourse d'études,cyber,google_news_rss,oui
+k04,fully funded masters scholarship computer science Africa 2027,en,Bourse d'études,informatique,google_news_rss,oui
+k05,scholarship artificial intelligence developing countries,en,Bourse d'études,ia,google_news_rss,oui
+k06,free cybersecurity bootcamp Africa,en,Formation / bootcamp,cyber,google_news_rss,oui
+k07,free cloud training Africa call for applications,en,Formation / bootcamp,cloud,google_news_rss,oui
+k08,formation gratuite cybersécurité Afrique de l'Ouest,fr,Formation / bootcamp,cyber,google_news_rss,oui
+k09,bootcamp gratuit intelligence artificielle Afrique,fr,Formation / bootcamp,ia,google_news_rss,oui
+k10,réseaux informatiques formation gratuite certifiante,fr,Formation / bootcamp,reseaux,google_news_rss,oui
+k11,Burkina Faso appel à candidatures numérique,fr,Toutes,informatique,google_news_rss,oui
+k12,call for applications fellowship tech Africa 2027,en,Fellowship / mentorat,informatique,google_news_rss,oui
+k13,CTF competition Africa 2027,en,Compétition,cyber,google_news_rss,oui
+k14,hackathon Afrique francophone 2027,fr,Compétition,informatique,google_news_rss,oui
+k15,free exam voucher certification cloud,en,Certification,cloud,google_news_rss,oui
+k16,remote internship cybersecurity Africa,en,Stage,cyber,google_news_rss,oui
+k17,early access program API developers,en,Bêta / accès anticipé,ia,google_news_rss,oui
+k18,travel grant conference Africa students,en,Conférence / événement,informatique,google_news_rss,oui
+k19,bourse Burkina Faso,fr,Bourse d'études,informatique,google_alerts,oui
+k20,cybersecurity,en,Toutes,cyber,wordpress_search,oui
+k21,artificial intelligence,en,Toutes,ia,wordpress_search,oui
+k22,cloud,en,Toutes,cloud,wordpress_search,oui

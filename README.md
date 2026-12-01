@@ -1,0 +1,58 @@
+# Veille Opportunités — Crawler
+
+Un crawler **gratuit** qui surveille directement à la source les bourses, bootcamps, stages,
+emplois, compétitions et conférences tech (cybersécurité, IA, réseaux, cloud) accessibles
+depuis le Burkina Faso, et qui alerte sur **Telegram** avant les sites relais.
+
+Il tourne sur GitHub Actions, garde son état dans un fichier SQLite (`data/veille.db`) et ne
+coûte rien. Le cahier des charges complet est dans
+[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md).
+
+## Comment ça marche (v0)
+
+1. **Registre** : les sources et mots-clés sont lus dans `config/sources.csv` et
+   `config/keywords.csv` (une ligne = une source).
+2. **Collecte** : chaque source due est téléchargée selon sa méthode (`rss`, `html`, `api`),
+   en respectant `robots.txt` et 1 requête / 5 s par domaine.
+3. **Détection** : on compare la zone utile de la page à la capture précédente.
+4. **Alerte** : chaque changement d'une source surveillée part sur Telegram.
+
+## Ajouter une source
+
+Ajoute une ligne dans `config/sources.csv` (ou dans la feuille « Registre des sources », puis
+exporte l'onglet en CSV). Colonnes importantes :
+
+| Colonne | Rôle |
+| --- | --- |
+| `methode` | `rss`, `html`, `api` (v0) |
+| `vitesse` | `A` récurrente, `B` éclair, `C` signal précurseur |
+| `frequence_min` | intervalle minimal entre deux vérifications, en minutes |
+| `priorite` | version qui surveille la source (`v0`, `v1`, `v2`) |
+| `actif` | `oui` ou `non` |
+| `selecteur` | sélecteur CSS de la zone utile (vide = zone par défaut) |
+| `mots_declencheurs` | mots séparés par `;` qui signalent une ouverture |
+
+## Développement
+
+```bash
+python3.12 -m venv .venv && . .venv/bin/activate
+pip install -e ".[dev]"
+ruff check . && pytest
+python -m crawler.main --help
+```
+
+## Secrets
+
+Aucun secret n'est stocké dans ce dépôt. Les valeurs sensibles sont lues depuis les variables
+d'environnement, alimentées par **GitHub Secrets** :
+
+| Secret | Contenu |
+| --- | --- |
+| `TELEGRAM_BOT_TOKEN` | token du bot donné par @BotFather |
+| `TELEGRAM_CHAT_ID` | identifiant de la conversation qui reçoit les alertes |
+
+## Respect des sites
+
+Le crawler lit et respecte `robots.txt`, n'envoie jamais plus d'une requête toutes les 5 s au
+même domaine, s'identifie par un User-Agent qui pointe vers ce dépôt, et ne touche pas aux
+sites qui l'interdisent (LinkedIn, X).

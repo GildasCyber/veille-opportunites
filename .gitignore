@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+
+# Secrets : ne jamais commiter (tout passe par GitHub Secrets)
+.env
+.env.*
+*.session
+*.session-journal
+secrets/
+
+# Bases de test locales (data/veille.db, elle, est commitée par les workflows)
+*.db-journal
+data/local*.db

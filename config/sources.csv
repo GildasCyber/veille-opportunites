@@ -1,0 +1,72 @@
+id,organisation,famille,types,url,methode,vitesse,frequence_min,priorite,actif,region,langue,selecteur,mots_declencheurs,notes
+microsoft-dca,Microsoft Datacenter Academy,Géants tech US,Formation / bootcamp,https://careers.microsoft.com/v2/global/en/datacenteracademy.html,html,B,30,v0,oui,EMEA,en,,apply; applications open; cohort,Bootcamp gratuit de 12 semaines ; cohorte de janvier 2027 fermée après plus de 60 000 candidatures
+aws-restart,AWS re/Start,Géants tech US,Formation / bootcamp; Certification,https://aws.amazon.com/training/restart/,html,B,60,v0,oui,Monde (partenaires locaux),en,,apply; Africa,"Gratuit, 12 semaines, via des partenaires locaux ; aucun au Burkina pour l'instant"
+google-students,Google — étudiants et jeunes diplômés,Géants tech US,Stage; Emploi; Bourse d'études,https://www.google.com/about/careers/applications/students/,html,A,1440,v1,oui,Monde,en,,,
+nvidia-devprogram,NVIDIA Developer Program,Nvidia,Bêta / accès anticipé; Formation / bootcamp,https://developer.nvidia.com/developer-program,html,B,120,v1,oui,Monde,en,,early access; beta; tester,Programmes d'accès anticipé et testeurs d'API
+nvidia-dli,NVIDIA Deep Learning Institute,Nvidia,Formation / bootcamp; Certification,https://www.nvidia.com/en-us/training/,html,A,1440,v2,oui,Monde,en,,free,
+anthropic-jobs,Anthropic — offres,Labos d'IA,Emploi; Fellowship / mentorat,https://boards-api.greenhouse.io/v1/boards/anthropic/jobs,api,B,60,v0,oui,Monde,en,,fellow; intern; remote,API Greenhouse publique ; identifiant du board à vérifier
+openai-jobs,OpenAI — offres,Labos d'IA,Emploi; Fellowship / mentorat; Bêta / accès anticipé,https://api.ashbyhq.com/posting-api/job-board/openai,api,B,60,v1,oui,Monde,en,,residency; fellow; red teaming,API Ashby publique ; identifiant du board à vérifier
+huawei-talent,Huawei ICT Academy et ICT Competition,Tech chinoise,Compétition; Formation / bootcamp,https://e.huawei.com/en/talent,html,A,1440,v0,oui,Monde (Burkina listé),en,,ICT Competition; registration,
+cisco-netacad,Cisco Networking Academy,Géants tech US,Formation / bootcamp; Certification; Compétition,https://www.netacad.com/,html,A,1440,v1,oui,Monde,en,,free; CTF,
+fortinet-fti,Fortinet Training Institute,Éditeurs cyber,Certification; Formation / bootcamp,https://training.fortinet.com/,html,A,1440,v2,oui,Monde,en,,free,
+oracle-education,Oracle University,Géants tech US,Certification,https://education.oracle.com/,html,B,720,v2,oui,Monde,en,,free certification; free exam,Examens OCI Foundations parfois offerts
+odc-burkina,Orange Digital Center Burkina,Tech française,Formation / bootcamp; Accélérateur / financement,https://www.orangedigitalcenters.com/,html,B,180,v0,oui,Burkina Faso,fr,,Burkina; Ouagadougou; candidature,URL de la page Burkina à préciser
+alx-africa,ALX Africa,Tech africaine,Formation / bootcamp,https://www.alxafrica.com/,html,A,1440,v1,oui,Afrique,en,,2027; apply,"AiCE fermé en 2026, nouveau programme annoncé pour 2027"
+cmu-africa,CMU-Africa / Mastercard Foundation Scholars,Universités et bourses,Bourse d'études,https://www.africa.engineering.cmu.edu/,html,A,1440,v0,oui,Afrique,en,,admissions; scholarship; deadline,"Cycle 2027 : date anticipée 15 déc., finale 15 janv."
+erasmus-catalogue,Erasmus Mundus — catalogue,Universités et bourses,Bourse d'études,https://www.eacea.ec.europa.eu/scholarships/erasmus-mundus-catalogue_en,html,A,1440,v1,oui,Monde,en,,cyber; artificial intelligence; network; cloud,
+cybersure,Erasmus Mundus CYBERSURE,Universités et bourses,Bourse d'études,https://cybersure-master.eu/admission,html,A,1440,v1,oui,Monde,en,,deadline; scholarship,Date limite 4 janv. 2027
+cyberus,Erasmus Mundus CYBERUS,Universités et bourses,Bourse d'études,https://master-cyberus.eu/,html,A,1440,v1,oui,Monde,en,,application; scholarship,Campagne du 1er déc. 2026 au 31 mars 2027
+pau,Pan African University,Organisations internationales,Bourse d'études,https://au-pau.org/,html,A,720,v0,oui,Afrique,en,,call for applications; scholarship,Âge max 25 ans pour les hommes
+aims-ammi,AIMS / AMMI,Universités et bourses,Bourse d'études,https://aimsammi.org/admissions/,html,A,1440,v1,oui,Afrique,en,,applications open,
+turkiye-burslari,Türkiye Bursları,Coopération bilatérale,Bourse d'études,https://www.turkiyeburslari.gov.tr/,html,A,1440,v1,oui,Monde,en,,application,Fenêtre prévue du 10 janv. au 20 févr. 2027
+eiffel,Campus France — bourses Eiffel,Coopération bilatérale,Bourse d'études,https://www.campusfrance.org/en/france-excellence-eiffel-scholarship-program,html,A,1440,v2,oui,Monde,fr,,,Visas français suspendus au Burkina : faible priorité
+daad,DAAD,Coopération bilatérale,Bourse d'études,https://www.daad.de/en/,html,A,1440,v2,oui,Monde,en,,EPOS; development-related,EPOS exige 2 ans d'expérience
+dgcob,DGCOB — offres de bourses,État burkinabè,Bourse d'études,https://www.dgcob.gov.bf/,html,B,180,v0,oui,Burkina Faso,fr,,offre; bourse; appel,"Relaie les offres étrangères (Maroc, Russie, Türkiye…)"
+campusfaso,CampusFaso,État burkinabè,Bourse d'études,https://www.campusfaso.bf/,html,C,720,v1,oui,Burkina Faso,fr,,autorisation; bourse,Autorisation préalable pour étudier à l'étranger
+foser,FOSER,État burkinabè,Bourse d'études,https://www.foser.bf/,html,A,1440,v2,oui,Burkina Faso,fr,,aide; prêt,
+undp-waca,PNUD — Afrique de l'Ouest et du Centre,Organisations internationales,Formation / bootcamp; Stage; Emploi,https://www.undp.org/africa/waca/news,html,B,360,v0,oui,Afrique de l'Ouest et du Centre,en,,call for applications; cybersecurity; youth,Formation cyber régionale (cohorte 2025)
+unv,Volontaires des Nations unies,Organisations internationales,Volontariat,https://app.unv.org/,navigateur,B,360,v2,oui,Monde,en,,Burkina Faso; online; ICT,
+itu-genconnect,UIT — Generation Connect,Organisations internationales,Fellowship / mentorat; Conférence / événement,https://www.itu.int/generationconnect/,html,A,1440,v2,oui,Monde,en,,call; youth,
+icann-fellowship,ICANN Fellowship,Organisations internationales,Fellowship / mentorat; Conférence / événement,https://www.icann.org/fellowshipprogram,html,A,1440,v1,oui,Monde,en,,application round,
+gsoc,Google Summer of Code,Open source,Fellowship / mentorat,https://summerofcode.withgoogle.com/,html,A,1440,v1,oui,Monde,en,,contributor applications,
+outreachy,Outreachy,Open source,Fellowship / mentorat,https://www.outreachy.org/,html,A,1440,v1,oui,Monde,en,,initial applications,
+lfx,LFX Mentorship,Open source,Fellowship / mentorat,https://mentorship.lfx.linuxfoundation.org/,navigateur,A,1440,v2,oui,Monde,en,,security; cloud,
+devpost,Devpost,Plateformes de compétitions,Compétition,https://devpost.com/hackathons,html,B,180,v0,oui,Monde,en,,online; open,Une API JSON non officielle existe : à évaluer
+lablab,lablab.ai,Plateformes de compétitions,Compétition,https://lablab.ai/event,html,B,360,v1,oui,Monde,en,,AI hackathon,
+mlh,Major League Hacking,Plateformes de compétitions,Compétition; Fellowship / mentorat,https://mlh.io/,html,A,1440,v2,oui,Monde,en,,fellowship; hackathon,
+ctftime,CTFtime,Plateformes de compétitions,Compétition,https://ctftime.org/api/v1/events/,api,B,360,v0,oui,Monde,en,,online,API publique des CTF à venir
+kaggle,Kaggle,Plateformes de compétitions,Compétition,https://www.kaggle.com/competitions,api,A,1440,v2,oui,Monde,en,,,"API officielle, clé gratuite"
+zindi,Zindi,Plateformes de compétitions,Compétition,https://zindi.africa/competitions,navigateur,B,360,v1,oui,Afrique,en,,prize; open,
+hackerone,HackerOne,Bug bounty,Bug bounty / red teaming,https://hackerone.com/directory/programs,navigateur,B,120,v1,oui,Monde,en,,new program; launched,
+yeswehack,YesWeHack,Bug bounty,Bug bounty / red teaming,https://yeswehack.com/programs,navigateur,B,120,v1,oui,Monde,fr,,nouveau programme,
+indaba,Deep Learning Indaba,Communautés tech,Conférence / événement,https://deeplearningindaba.com/,html,A,1440,v1,oui,Afrique,en,,applications; travel grant,
+umo-interim,UMO Intérim,Cabinets de recrutement,Emploi,https://www.umo-interim.com/,html,B,360,v1,oui,Afrique de l'Ouest,fr,,informatique; réseau; sécurité; Burkina,"Burkina, Mali, Sénégal, Côte d'Ivoire, Togo, Bénin"
+mastercard-fdn,Mastercard Foundation Scholars,Fondations,Bourse d'études,https://mastercardfdn.org/,html,A,1440,v1,oui,Afrique,en,,scholars program; partner,
+opportunitydesk,Opportunity Desk,Sites relais,Toutes,https://opportunitydesk.org/feed/,rss,C,360,v1,oui,Monde,en,,,"Découverte seulement (F12), aucune alerte"
+ofa,Opportunities for Africans,Sites relais,Toutes,https://www.opportunitiesforafricans.com/feed/,rss,C,360,v1,oui,Afrique,en,,,"Découverte seulement (F12), aucune alerte"
+afri-carrieres,Afri-Carrières,Sites relais,Toutes,https://afri-carrieres.com/feed/,rss,C,360,v1,oui,Afrique,fr,,,"Relais francophone ; découverte seulement (F12), aucune alerte"
+reliefweb-jobs,ReliefWeb (OCHA) — offres,Organisations internationales,Emploi; Stage,https://api.reliefweb.int/v2/jobs,api,B,60,v1,oui,Monde,en,,Burkina Faso; ICT; information management,Appname approuvé requis ; tester l'accès depuis GitHub Actions (IP de datacenter)
+reliefweb-training,ReliefWeb (OCHA) — formations,Organisations internationales,Formation / bootcamp,https://api.reliefweb.int/v2/training,api,A,1440,v1,oui,Monde,en,,online; free; ICT,Même appname que reliefweb-jobs
+un-careers,UN Careers,Organisations internationales,Emploi; Stage,https://careers.un.org/,navigateur,A,720,v2,oui,Monde,en,,internship; ICT; information security,
+unjobs,UNjobs.org,Organisations internationales,Emploi,https://unjobs.org/,rss,B,360,v2,oui,Monde,en,,Burkina Faso; Ouagadougou,Flux RSS par pays à préciser
+fundsforngos,FundsforNGOs,Fondations,Accélérateur / financement; Bourse d'études,https://www.fundsforngos.org/,rss,A,1440,v2,oui,Monde,en,,Burkina Faso; youth; technology,Flux RSS à préciser
+developmentaid,DevelopmentAid,Organisations internationales,Emploi; Accélérateur / financement,https://www.developmentaid.org/,html,A,1440,v2,oui,Monde,en,,Burkina Faso; ICT,Une partie du contenu est réservée aux membres payants
+remoteok,RemoteOK,Emploi à distance,Emploi,https://remoteok.com/api,api,B,120,v1,oui,Monde,en,,security; devops; cloud,Vérifier les restrictions de pays de chaque offre
+remotive,Remotive,Emploi à distance,Emploi,https://remotive.com/api/remote-jobs,api,B,120,v1,oui,Monde,en,,security; devops; cloud,Vérifier les restrictions de pays de chaque offre
+wwr,We Work Remotely,Emploi à distance,Emploi,https://weworkremotely.com/remote-jobs.rss,rss,B,120,v2,oui,Monde,en,,security; devops,
+jobicy,Jobicy,Emploi à distance,Emploi,https://jobicy.com/api/v2/remote-jobs,api,B,180,v2,oui,Monde,en,,security; cloud,
+arbeitnow,Arbeitnow,Emploi à distance,Emploi,https://www.arbeitnow.com/api/job-board-api,api,B,180,v2,oui,Europe et distance,en,,remote; security,
+hn-hiring,Hacker News — Who is hiring (Algolia),Communautés tech,Emploi,https://hn.algolia.com/api/v1/search_by_date?query=hiring,api,A,1440,v2,oui,Monde,en,,remote; security,Fil mensuel « Who is hiring »
+algora,Algora,Open source,Emploi,https://algora.io/,html,B,360,v2,oui,Monde,en,,bounty,Primes sur des issues open source
+github-bounty,GitHub — issues avec label bounty,Open source,Emploi,https://api.github.com/search/issues?q=label:bounty+state:open,api,B,360,v2,oui,Monde,en,,bounty; good first issue,Jeton GITHUB_TOKEN gratuit fourni par GitHub Actions
+bugcrowd,Bugcrowd,Bug bounty,Bug bounty / red teaming,https://bugcrowd.com/engagements,navigateur,B,120,v1,oui,Monde,en,,new; launched,
+intigriti,Intigriti,Bug bounty,Bug bounty / red teaming,https://www.intigriti.com/,navigateur,B,120,v1,oui,Monde,en,,new program,URL de la liste des programmes à préciser
+huntr,huntr,Bug bounty,Bug bounty / red teaming,https://huntr.com/,html,B,360,v2,oui,Monde,en,,AI; open source,Bounties sur l'open source et l'IA
+immunefi,Immunefi,Bug bounty,Bug bounty / red teaming,https://immunefi.com/,navigateur,B,360,v2,oui,Monde,en,,new bounty,Programmes crypto / web3
+icpc,ICPC,Plateformes de compétitions,Compétition,https://icpc.global/,html,A,1440,v2,oui,Monde,en,,Africa; regional contest,
+wro,World Robot Olympiad,Plateformes de compétitions,Compétition,https://wro-association.org/,html,A,1440,v2,oui,Monde,en,,national organizer; Burkina,
+reddit-cyber,Reddit — r/cybersecurity et r/netsec,Communautés tech,Emploi; Formation / bootcamp,https://oauth.reddit.com/r/cybersecurity+netsec/new,reddit,C,360,v2,oui,Monde,en,,free; hiring; scholarship,Application OAuth Reddit gratuite requise
+reddit-hiring,Reddit — r/forhire et r/hiring,Communautés tech,Emploi,https://oauth.reddit.com/r/forhire+hiring/new,reddit,C,360,v2,oui,Monde,en,,remote; security,Application OAuth Reddit gratuite requise
+f5bot,F5Bot,Communautés tech,Toutes,https://f5bot.com/,mail,B,30,v2,oui,Monde,en,,Burkina; scholarship Africa; free bootcamp,"Alertes mail gratuites sur Reddit et HN, lues dans la boîte dédiée"
+crtsh,crt.sh,Outils de découverte,Toutes,https://crt.sh/,api,C,1440,v2,oui,Monde,en,,careers.; jobs.; recrutement.,Découverte de sous-domaines d'organisations (F12)
+telegram-canaux,Canaux Telegram d'opportunités,Messageries,Toutes,https://t.me/,telegram,B,30,v2,oui,Afrique,fr,,,Liste des canaux publics à constituer ; session Telethon dans GitHub Secrets

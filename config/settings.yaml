@@ -1,0 +1,33 @@
+# Réglages du crawler. Modifier ce fichier ne demande aucun changement de code.
+
+http:
+  # Au plus 1 requête toutes les N secondes par domaine (N4).
+  min_interval_per_domain_s: 5
+  timeout_s: 20
+  # 3 tentatives avec attente croissante (N6) : 2 s, puis 4 s.
+  max_attempts: 3
+  backoff_base_s: 2
+  user_agent: "VeilleOpportunitesBot/0.1 (+https://github.com/GildasCyber/veille-opportunites)"
+
+detection:
+  # Zone utile par défaut quand la colonne `selecteur` est vide (F5).
+  fallback_selector: "main, [role=main], #main, #content, body"
+  # Balises retirées avant comparaison : menus, scripts, pieds de page…
+  strip_tags: [script, style, noscript, nav, header, footer, svg, iframe, form]
+  # Longueur max de l'extrait de changement affiché dans l'alerte.
+  excerpt_max_chars: 600
+
+run:
+  # Durée cible d'un run (N2) : on arrête de lancer de nouvelles sources après ce délai.
+  time_budget_s: 270
+  # Les sources de ces priorités sont surveillées (les lignes v1/v2 attendent leur version).
+  priorities: [v0]
+
+alerts:
+  # Familles qui ne déclenchent jamais d'alerte : elles servent à découvrir (section 2).
+  silent_families: ["Sites relais", "Outils de découverte"]
+
+# Poids du score et seuils (utilisés à partir de la v1, section 5).
+score:
+  immediate_threshold: 70
+  digest_threshold: 40
