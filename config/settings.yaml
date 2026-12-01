@@ -7,6 +7,10 @@ http:
   # 3 tentatives avec attente croissante (N6) : 2 s, puis 4 s.
   max_attempts: 3
   backoff_base_s: 2
+  # Sites qui demandent plus d'espacement (secondes entre deux requêtes).
+  # GDELT répond 429 à 5 s depuis les machines partagées de GitHub Actions.
+  domain_intervals:
+    api.gdeltproject.org: 15
   user_agent: "VeilleOpportunitesBot/0.1 (+https://github.com/GildasCyber/veille-opportunites)"
 
 detection:
@@ -36,7 +40,7 @@ alerts:
 # Recherche par mots-clés (config/keywords.csv), lancée avec les sources C par daily.yml.
 keywords:
   frequence_min: 1200   # une fois par jour (20 h, pour ne pas rater le run du lendemain)
-  max_per_run: 25       # au plus 25 requêtes par run, les moins récentes d'abord
+  max_per_run: 10       # au plus 10 requêtes par run, les moins récentes d'abord
   recent_days: 7        # Google News : seulement les articles des 7 derniers jours
   # Sites relais sous WordPress interrogés par les lignes `wordpress_search`.
   wordpress_sites: [opportunitydesk.org, www.opportunitiesforafricans.com]
