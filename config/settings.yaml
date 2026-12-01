@@ -29,6 +29,17 @@ alerts:
   # Sources alertées tout de suite à chaque changement, même déjà vu : la page de test
   # du test d'acceptation (une modification = une alerte en moins de 30 min).
   always_immediate: [test-page]
+  # Familles qui alimentent au plus le résumé quotidien, jamais une alerte immédiate :
+  # la recherche par mots-clés est un filet, elle trouve surtout des articles de presse.
+  digest_only_families: ["Recherche par mots-clés"]
+
+# Recherche par mots-clés (config/keywords.csv), lancée avec les sources C par daily.yml.
+keywords:
+  frequence_min: 1200   # une fois par jour (20 h, pour ne pas rater le run du lendemain)
+  max_per_run: 25       # au plus 25 requêtes par run, les moins récentes d'abord
+  recent_days: 7        # Google News : seulement les articles des 7 derniers jours
+  # Sites relais sous WordPress interrogés par les lignes `wordpress_search`.
+  wordpress_sites: [opportunitydesk.org, www.opportunitiesforafricans.com]
 
 # Poids du score et seuils (F9, section 5). Ajustables avec les retours /ignore et /postule.
 score:

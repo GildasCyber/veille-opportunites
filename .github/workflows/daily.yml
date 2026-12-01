@@ -34,11 +34,13 @@ jobs:
           key: veille-db-${{ github.run_id }}-${{ github.run_attempt }}
           restore-keys: veille-db-
 
-      - name: Vérifier les sources A et C
+      - name: Vérifier les sources A et C, et les mots-clés
         run: python -m crawler.main run --speeds A,C
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Facultatif : flux Google Alerts (« k19=https://… » par ligne).
+          GOOGLE_ALERTS_FEEDS: ${{ secrets.GOOGLE_ALERTS_FEEDS }}
 
       - name: Envoyer le résumé quotidien
         run: python -m crawler.main digest

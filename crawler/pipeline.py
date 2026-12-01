@@ -20,6 +20,7 @@ from typing import Any
 from crawler.classify import Rules, classify
 from crawler.collectors import get_collector
 from crawler.collectors.base import CollectResult, Item, UnsupportedSource, filter_items
+from crawler.collectors.keyword import keyword_settings, keyword_sources
 from crawler.dedup import deduplicate
 from crawler.detect import (
     DEFAULT_FALLBACK,
@@ -35,7 +36,7 @@ from crawler.extract import Candidate, candidate_from_page, candidates_from_item
 from crawler.http import FetchError, NotModified, PoliteClient, Validators
 from crawler.models import Opportunity, Source
 from crawler.notify.telegram import TelegramError, TelegramNotifier, format_opportunity
-from crawler.scheduler import select_sources
+from crawler.scheduler import rotate, select_sources
 from crawler.score import alert_level, apply_score
 from crawler.storage import Snapshot, Storage
 from crawler.urls import registered_domain
@@ -77,6 +78,10 @@ class RunContext:
     @property
     def relay_families(self) -> set[str]:
         return set(self.settings.get("alerts", {}).get("silent_families", []))
+
+    @property
+    def digest_only(self) -> set[str]:
+        return set(self.settings.get("alerts", {}).get("digest_only_families", []))
 
     @property
     def always_immediate(self) -> set[str]:
@@ -198,6 +203,8 @@ def decide_level(opp: Opportunity, source: Source, change: Change, ctx: RunConte
         return "archive"
     if source.id in ctx.always_immediate or (change.opened and source.vitesse == "B"):
         return "immediat"
+    if level == "immediat" and source.famille in ctx.digest_only:
+        return "resume"  # la recherche par mots-clés est un filet : jamais d'alerte immédiate
     return level
 
 
@@ -254,6 +261,17 @@ async def run(
     run_cfg = settings.get("run", {})
     due = select_sources(sources, last, now, speeds, run_cfg.get("priorities", ["v0"]),
                          only=only, force=force)
+    # Recherche par mots-clés (palier 3) : avec les sources C, par roulement.
+    speeds, only = list(speeds), list(only)
+    if "C" in speeds or only:
+        kw_sources = keyword_sources(db.get_keywords(), settings)
+        kw_last = {s.id: _parse_time(snap.verifie_le) if (snap := db.get_snapshot(s.id))
+                   else None for s in kw_sources}
+        due_kw = select_sources(kw_sources, kw_last, now, speeds, ["motcle"], only=only,
+                                force=force)
+        if not only:
+            due_kw = rotate(due_kw, kw_last, int(keyword_settings(settings)["max_per_run"]))
+        due += due_kw
     log.info("Sources à vérifier : %d (%s)", len(due), ", ".join(s.id for s in due) or "aucune")
     report = RunReport()
     ctx = RunContext(settings, rules or Rules.load(),

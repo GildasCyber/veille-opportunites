@@ -1,4 +1,4 @@
-"""Ordonnanceur minimal de la v0 (le F2 complet arrive en v1).
+"""Ordonnanceur (F2) : quelles sources et quelles requêtes vérifier à ce run.
 
 Une source est « due » si elle n'a jamais été vérifiée, ou si sa dernière vérification
 date de plus de `frequence_min`. Une petite marge évite de rater une source de 15 min
@@ -45,3 +45,19 @@ def select_sources(
         if force or only or is_due(src, last_checked.get(src.id), now):
             chosen.append(src)
     return chosen
+
+
+def rotate(sources: Iterable[Source], last_checked: dict[str, datetime | None],
+           limit: int) -> list[Source]:
+    """Garde au plus `limit` sources, les moins récemment vérifiées d'abord (roulement).
+
+    Sert aux requêtes par mots-clés : elles sont nombreuses et partagent souvent un même
+    site (1 requête / 5 s), donc on en interroge une partie à chaque run, à tour de rôle.
+    """
+    never = datetime.min.replace(tzinfo=None)
+
+    def key(src: Source) -> datetime:
+        last = last_checked.get(src.id)
+        return last.replace(tzinfo=None) if last else never
+
+    return sorted(sources, key=key)[:limit]

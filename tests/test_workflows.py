@@ -63,10 +63,10 @@ def test_daily_revives_the_crawl_chain():
 def test_secrets_come_from_github_secrets_only():
     for name in ("crawl.yml", "daily.yml"):
         run_step = next(s for s in steps(load(name)) if "crawler.main run" in s.get("run", ""))
-        assert run_step["env"] == {
-            "TELEGRAM_BOT_TOKEN": "${{ secrets.TELEGRAM_BOT_TOKEN }}",
-            "TELEGRAM_CHAT_ID": "${{ secrets.TELEGRAM_CHAT_ID }}",
-        }
+        # Chaque variable sensible vient d'un secret du même nom, jamais d'une valeur en clair.
+        assert {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"} <= set(run_step["env"])
+        for key, value in run_step["env"].items():
+            assert value == f"${{{{ secrets.{key} }}}}"
 
 
 def test_only_daily_can_write_to_the_repository():

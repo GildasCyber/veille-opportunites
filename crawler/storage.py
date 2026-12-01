@@ -204,6 +204,11 @@ class Storage:
             out.append(Source.model_validate(data))
         return out
 
+    def get_keywords(self) -> list[Keyword]:
+        rows = self.conn.execute("SELECT * FROM keywords ORDER BY id").fetchall()
+        return [Keyword.model_validate({**dict(r), "actif": "oui" if r["actif"] else "non"})
+                for r in rows]
+
     # --- Captures (F4, F5) -----------------------------------------------------
 
     def get_snapshot(self, source_id: str) -> Snapshot | None:
