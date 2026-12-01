@@ -86,4 +86,5 @@ def test_real_registry_loads_without_errors():
     assert sources.errors == []
     assert keywords.errors == []
     assert sum(1 for s in sources.items if s.priorite == "v0") >= 11
-    assert len(keywords.items) >= 20
+    # Actives + inactives (actif = non) : aucune ligne ne doit se perdre.
+    assert len(keywords.items) + keywords.skipped_inactive >= 20
