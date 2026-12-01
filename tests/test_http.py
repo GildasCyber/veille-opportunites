@@ -44,11 +44,18 @@ async def test_missing_robots_allows_everything():
         assert (await client.get("https://ex.org/page")).text == "ok"
 
 
+async def test_robots_forbidden_counts_as_absent_rfc9309():
+    handler = site({"/robots.txt": httpx.Response(403), "/page": httpx.Response(200, text="ok")})
+    async with make_client(handler) as client:
+        assert (await client.get("https://ex.org/page")).text == "ok"
+
+
 async def test_robots_server_error_blocks_site():
     handler = site({"/robots.txt": httpx.Response(503), "/page": httpx.Response(200)})
     async with make_client(handler) as client:
-        with pytest.raises(FetchError):
+        with pytest.raises(FetchError) as exc:
             await client.get("https://ex.org/page")
+    assert "par prudence" in str(exc.value)
 
 
 async def test_robots_is_read_once_per_site():

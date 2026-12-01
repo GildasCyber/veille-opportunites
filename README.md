@@ -32,6 +32,21 @@ exporte l'onglet en CSV). Colonnes importantes :
 | `selecteur` | sélecteur CSS de la zone utile (vide = zone par défaut) |
 | `mots_declencheurs` | mots séparés par `;` qui signalent une ouverture |
 
+## Tester une source avant de l'ajouter
+
+```bash
+python -m crawler.main probe --source dgcob          # une source précise
+python -m crawler.main probe --priority v1           # toutes les sources v1
+```
+
+La commande lit robots.txt, télécharge la page, extrait la zone utile et en affiche un
+aperçu, sans rien enregistrer ni alerter. Le workflow `probe` fait la même chose sur GitHub
+dès qu'une pull request modifie `config/sources.csv`.
+
+Pour une source « liste » (`rss`, `api`), `mots_declencheurs` sert de **filtre** : seuls les
+éléments qui contiennent l'un des mots sont suivis. Pour une page (`html`), un mot qui
+apparaît signale une **ouverture probable**.
+
 ## Développement
 
 ```bash
@@ -50,6 +65,11 @@ d'environnement, alimentées par **GitHub Secrets** :
 | --- | --- |
 | `TELEGRAM_BOT_TOKEN` | token du bot donné par @BotFather |
 | `TELEGRAM_CHAT_ID` | identifiant de la conversation qui reçoit les alertes |
+
+Sans ces deux variables, le crawler fonctionne en **mode simulation** : les alertes sont
+écrites dans le journal au lieu de partir sur Telegram. Les valeurs des secrets sont
+masquées (`***`) dans toutes les lignes du journal, et un test vérifie qu'aucun token n'est
+présent dans les fichiers du dépôt.
 
 ## Respect des sites
 

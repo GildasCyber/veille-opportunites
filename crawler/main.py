@@ -3,11 +3,17 @@
 from __future__ import annotations
 
 import argparse
+import asyncio
 import logging
 import sys
 from pathlib import Path
 
 from crawler import __version__, config
+from crawler.http import HttpSettings, PoliteClient
+from crawler.logsafe import setup_logging
+from crawler.notify.telegram import TelegramNotifier
+from crawler.pipeline import run
+from crawler.probe import probe, to_markdown
 from crawler.registry import load_keywords, load_sources
 from crawler.storage import Storage
 
@@ -30,6 +36,50 @@ def cmd_import_config(args: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_run(args: argparse.Namespace) -> int:
+    """Un run : réimporte le registre, vérifie les sources dues, envoie les alertes."""
+    cmd_import_config(args)
+    settings = config.load_settings(Path(args.settings))
+    speeds = [s.strip().upper() for s in args.speeds.split(",") if s.strip()]
+    notifier = TelegramNotifier.from_env()
+    if notifier.dry_run:
+        log.warning("TELEGRAM_BOT_TOKEN ou TELEGRAM_CHAT_ID absent : alertes simulées")
+
+    async def go() -> int:
+        async with PoliteClient(HttpSettings.from_dict(settings.get("http"))) as client:
+            with Storage(args.db) as db:
+                report = await run(db, settings, client, notifier, speeds,
+                                   only=args.source or [], force=args.force)
+        # Une source en erreur ne fait pas échouer le run ; une erreur interne, si.
+        return 1 if any(e.startswith("erreur interne") for e in report.errors) else 0
+
+    return asyncio.run(go())
+
+
+def cmd_probe(args: argparse.Namespace) -> int:
+    """Teste des sources (par id ou par priorité) sans base ni alerte."""
+    settings = config.load_settings(Path(args.settings))
+    loaded = load_sources(Path(args.sources))
+    wanted = set(args.source or [])
+    chosen = [s for s in loaded.items
+              if (s.id in wanted) or (not wanted and s.priorite == args.priority)]
+    if not chosen:
+        log.error("Aucune source à tester (vérifie --source ou --priority)")
+        return 2
+
+    async def go() -> list:
+        async with PoliteClient(HttpSettings.from_dict(settings.get("http"))) as client:
+            return await probe(chosen, client, settings)
+
+    results = asyncio.run(go())
+    report = to_markdown(results)
+    print(report)
+    if args.summary:
+        with open(args.summary, "a", encoding="utf-8") as f:
+            f.write("## Test des sources\n\n" + report + "\n")
+    return 0
+
+
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="crawler",
@@ -44,16 +94,31 @@ def build_parser() -> argparse.ArgumentParser:
     p_import.add_argument("--sources", default=str(config.SOURCES_CSV))
     p_import.add_argument("--keywords", default=str(config.KEYWORDS_CSV))
     p_import.set_defaults(func=cmd_import_config)
+
+    p_run = sub.add_parser("run", help="vérifier les sources dues et alerter (F3 à F10)")
+    p_run.add_argument("--speeds", default="B", help="vitesses à vérifier, ex. B ou A,C")
+    p_run.add_argument("--source", action="append", metavar="ID",
+                       help="vérifier seulement cette source (répétable)")
+    p_run.add_argument("--force", action="store_true", help="ignorer la fréquence")
+    p_run.add_argument("--sources", default=str(config.SOURCES_CSV))
+    p_run.add_argument("--keywords", default=str(config.KEYWORDS_CSV))
+    p_run.add_argument("--settings", default=str(config.SETTINGS_YAML))
+    p_run.set_defaults(func=cmd_run)
+
+    p_probe = sub.add_parser("probe", help="tester des sources sans rien enregistrer")
+    p_probe.add_argument("--source", action="append", metavar="ID")
+    p_probe.add_argument("--priority", default="v0", help="sans --source : cette priorité")
+    p_probe.add_argument("--summary", help="fichier où ajouter le tableau (Markdown)")
+    p_probe.add_argument("--sources", default=str(config.SOURCES_CSV))
+    p_probe.add_argument("--settings", default=str(config.SETTINGS_YAML))
+    p_probe.set_defaults(func=cmd_probe)
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     parser = build_parser()
     args = parser.parse_args(argv)
-    logging.basicConfig(
-        level=logging.DEBUG if args.verbose else logging.INFO,
-        format="%(asctime)s %(levelname)s %(name)s : %(message)s",
-    )
+    setup_logging(args.verbose)
     if args.command is None:
         parser.print_help()
         return 0

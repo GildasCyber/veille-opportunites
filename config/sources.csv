@@ -6,7 +6,7 @@ nvidia-devprogram,NVIDIA Developer Program,Nvidia,Bêta / accès anticipé; Form
 nvidia-dli,NVIDIA Deep Learning Institute,Nvidia,Formation / bootcamp; Certification,https://www.nvidia.com/en-us/training/,html,A,1440,v2,oui,Monde,en,,free,
 anthropic-jobs,Anthropic — offres,Labos d'IA,Emploi; Fellowship / mentorat,https://boards-api.greenhouse.io/v1/boards/anthropic/jobs,api,B,60,v0,oui,Monde,en,,fellow; intern; remote,API Greenhouse publique ; identifiant du board à vérifier
 openai-jobs,OpenAI — offres,Labos d'IA,Emploi; Fellowship / mentorat; Bêta / accès anticipé,https://api.ashbyhq.com/posting-api/job-board/openai,api,B,60,v1,oui,Monde,en,,residency; fellow; red teaming,API Ashby publique ; identifiant du board à vérifier
-huawei-talent,Huawei ICT Academy et ICT Competition,Tech chinoise,Compétition; Formation / bootcamp,https://e.huawei.com/en/talent,html,A,1440,v0,oui,Monde (Burkina listé),en,,ICT Competition; registration,
+huawei-talent,Huawei ICT Academy et ICT Competition,Tech chinoise,Compétition; Formation / bootcamp,https://e.huawei.com/en/talent,html,A,1440,v0,non,Monde (Burkina listé),en,,ICT Competition; registration,Page chargée en JavaScript : zone utile vide avec le collecteur html (test du 2026-12-01). Désactivée jusqu'au collecteur navigateur (v2).
 cisco-netacad,Cisco Networking Academy,Géants tech US,Formation / bootcamp; Certification; Compétition,https://www.netacad.com/,html,A,1440,v1,oui,Monde,en,,free; CTF,
 fortinet-fti,Fortinet Training Institute,Éditeurs cyber,Certification; Formation / bootcamp,https://training.fortinet.com/,html,A,1440,v2,oui,Monde,en,,free,
 oracle-education,Oracle University,Géants tech US,Certification,https://education.oracle.com/,html,B,720,v2,oui,Monde,en,,free certification; free exam,Examens OCI Foundations parfois offerts
@@ -70,3 +70,4 @@ reddit-hiring,Reddit — r/forhire et r/hiring,Communautés tech,Emploi,https://
 f5bot,F5Bot,Communautés tech,Toutes,https://f5bot.com/,mail,B,30,v2,oui,Monde,en,,Burkina; scholarship Africa; free bootcamp,"Alertes mail gratuites sur Reddit et HN, lues dans la boîte dédiée"
 crtsh,crt.sh,Outils de découverte,Toutes,https://crt.sh/,api,C,1440,v2,oui,Monde,en,,careers.; jobs.; recrutement.,Découverte de sous-domaines d'organisations (F12)
 telegram-canaux,Canaux Telegram d'opportunités,Messageries,Toutes,https://t.me/,telegram,B,30,v2,oui,Afrique,fr,,,Liste des canaux publics à constituer ; session Telethon dans GitHub Secrets
+test-page,Page de test du crawler,Test,Toutes,https://gildascyber.github.io/veille-opportunites/test-page.html,html,B,15,v0,oui,Monde,fr,#annonce,ouvert; ouvertes,"Test d'acceptation v0 : modifier docs/test-page.html, alerte attendue en moins de 30 min"

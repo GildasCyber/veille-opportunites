@@ -1,0 +1,19 @@
+<!doctype html>
+<html lang="fr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Page de test du crawler</title>
+</head>
+<body>
+  <h1>Page de test du crawler de veille</h1>
+  <p>Cette page sert au test d'acceptation de la v0 : modifie le texte du bloc
+  ci-dessous (par exemple « Candidatures fermées » → « Candidatures ouvertes »),
+  commite, et une alerte doit arriver sur Telegram en moins de 30 minutes.</p>
+
+  <!-- Le crawler ne surveille que ce bloc (sélecteur #annonce dans config/sources.csv). -->
+  <div id="annonce">
+    <p>Candidatures fermées</p>
+  </div>
+</body>
+</html>
