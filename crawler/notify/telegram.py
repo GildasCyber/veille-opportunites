@@ -142,3 +142,24 @@ class TelegramNotifier:
                 if attempt < 3:
                     await asyncio.sleep(2 * attempt)
         raise TelegramError(f"Envoi Telegram échoué : {error}")
+
+    async def get_updates(self, offset: int | None = None) -> list[dict]:
+        """Messages reçus par le bot depuis `offset` (méthode getUpdates, sans serveur).
+
+        Telegram garde les messages 24 h : un run toutes les 15 min les lit tous.
+        """
+        if self.dry_run:
+            return []
+        params: dict[str, object] = {"timeout": 0, "allowed_updates": '["message"]'}
+        if offset is not None:
+            params["offset"] = offset
+        url = f"{API_BASE}/bot{self._token}/getUpdates"
+        async with httpx.AsyncClient(transport=self._transport, timeout=self._timeout) as client:
+            try:
+                resp = await client.get(url, params=params)
+            except httpx.HTTPError as exc:
+                raise TelegramError(f"Lecture des messages échouée : erreur réseau "
+                                    f"({type(exc).__name__})") from None
+        if resp.status_code != 200:
+            raise TelegramError(f"Lecture des messages échouée : HTTP {resp.status_code}")
+        return list(resp.json().get("result", []))

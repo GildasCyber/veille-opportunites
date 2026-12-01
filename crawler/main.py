@@ -13,6 +13,7 @@ from crawler import __version__, config
 from crawler.http import HttpSettings, PoliteClient
 from crawler.logsafe import setup_logging
 from crawler.notify.digest import send_digest
+from crawler.notify.feedback import read_feedback
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
 from crawler.probe import probe, to_markdown
@@ -50,6 +51,8 @@ def cmd_run(args: argparse.Namespace) -> int:
     async def go() -> int:
         async with PoliteClient(HttpSettings.from_dict(settings.get("http"))) as client:
             with Storage(args.db) as db:
+                # Retours /postule, /ignore, /prepare reçus depuis le dernier run.
+                await read_feedback(db, notifier, datetime.now(UTC))
                 report = await run(db, settings, client, notifier, speeds,
                                    only=args.source or [], force=args.force)
         # Une source en erreur ne fait pas échouer le run ; une erreur interne, si.
