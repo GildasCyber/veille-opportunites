@@ -1,0 +1,2 @@
+[{"title": "Africa CTF 2027", "url": "https://africactf.example", "ctftime_url": "https://ctftime.org/event/9999/", "start": "2027-01-10T08:00:00+00:00", "onsite": false, "format": "Jeopardy"},
+ {"title": "Onsite Finals", "url": "https://finals.example", "ctftime_url": "https://ctftime.org/event/9998/", "start": "2027-01-20T08:00:00+00:00", "onsite": true, "format": "Attack-Defense"}]

@@ -1,0 +1,4 @@
+{"jobs": [
+ {"id": 1, "title": "Security Engineer", "absolute_url": "https://job-boards.greenhouse.io/ex/jobs/1", "location": {"name": "Remote"}},
+ {"id": 2, "title": "AI Safety Fellow", "absolute_url": "https://job-boards.greenhouse.io/ex/jobs/2", "location": {"name": "London"}}
+], "meta": {"total": 2}}
