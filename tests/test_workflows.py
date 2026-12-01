@@ -73,3 +73,8 @@ def test_only_daily_can_write_to_the_repository():
     assert load("crawl.yml")["permissions"] == {"contents": "read"}
     assert load("ci.yml")["permissions"] == {"contents": "read"}
     assert load("daily.yml")["permissions"]["contents"] == "write"
+
+
+def test_daily_sends_the_digest_with_secrets():
+    step = next(s for s in steps(load("daily.yml")) if "crawler.main digest" in s.get("run", ""))
+    assert step["env"]["TELEGRAM_BOT_TOKEN"] == "${{ secrets.TELEGRAM_BOT_TOKEN }}"

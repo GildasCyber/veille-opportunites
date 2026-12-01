@@ -92,6 +92,10 @@ CREATE TABLE IF NOT EXISTS alerts (
     niveau TEXT NOT NULL,
     envoyee_le TEXT NOT NULL
 );
+CREATE TABLE IF NOT EXISTS state (
+    key TEXT PRIMARY KEY,   -- petites valeurs à garder d'un run à l'autre
+    value TEXT
+);
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     opportunity_id TEXT NOT NULL,
@@ -217,6 +221,16 @@ class Storage:
                  snap.last_modified, snap.verifie_le, snap.statut, snap.echecs_consecutifs),
             )
 
+    def failing_sources(self, min_failures: int) -> list[tuple[str, int, str]]:
+        """Sources actives en échec depuis au moins `min_failures` vérifications."""
+        rows = self.conn.execute(
+            "SELECT s.source_id, s.echecs_consecutifs, s.statut FROM snapshots s"
+            " JOIN sources r ON r.id = s.source_id"
+            " WHERE s.echecs_consecutifs >= ? ORDER BY s.echecs_consecutifs DESC, s.source_id",
+            (min_failures,),
+        ).fetchall()
+        return [(r[0], r[1], r[2] or "") for r in rows]
+
     # --- Alertes (F10) ---------------------------------------------------------
 
     def record_alert(self, source_id: str, channel: str, level: str, sent_at: str,
@@ -284,6 +298,22 @@ class Storage:
         with self.conn:
             self.conn.execute("UPDATE opportunities SET statut = ? WHERE id = ?",
                               (status, opportunity_id))
+
+    # --- Retours de l'utilisateur ------------------------------------------------
+
+    def record_feedback(self, opportunity_id: str, action: str, at: str) -> None:
+        with self.conn:
+            self.conn.execute("INSERT INTO feedback (opportunity_id, action, le) VALUES (?, ?, ?)",
+                              (opportunity_id, action, at))
+
+    def get_state(self, key: str) -> str | None:
+        row = self.conn.execute("SELECT value FROM state WHERE key = ?", (key,)).fetchone()
+        return row[0] if row else None
+
+    def set_state(self, key: str, value: str) -> None:
+        with self.conn:
+            self.conn.execute("INSERT OR REPLACE INTO state (key, value) VALUES (?, ?)",
+                              (key, value))
 
     def count(self, table: str) -> int:
         if table not in {"sources", "keywords", "snapshots", "opportunities", "editions",

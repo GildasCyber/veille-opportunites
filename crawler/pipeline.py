@@ -1,4 +1,8 @@
-"""Le run complet de la v0 : registre → ordonnanceur → collecte → détection → alerte.
+"""Le run complet : registre → ordonnanceur → collecte → détection → fiches → alerte.
+
+Depuis la v1, chaque changement devient une ou plusieurs fiches (F6 extraction, F7
+classement, F8 dédoublonnage, F9 score), et l'alerte dépend du score (section 6) :
+immédiate, résumé quotidien ou archive. Une fiche n'est alertée qu'une fois.
 
 Une source en erreur n'arrête jamais le run (N6) : l'erreur est comptée dans la capture
 (`echecs_consecutifs`) et notée dans le journal.
@@ -13,22 +17,28 @@ from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
 
+from crawler.classify import Rules, classify
 from crawler.collectors import get_collector
-from crawler.collectors.base import CollectResult, UnsupportedSource, filter_items
+from crawler.collectors.base import CollectResult, Item, UnsupportedSource, filter_items
+from crawler.dedup import deduplicate
 from crawler.detect import (
     DEFAULT_FALLBACK,
     DEFAULT_STRIP,
+    Change,
     compare,
     extract_zone,
     fingerprint,
     items_to_text,
     normalize_text,
 )
+from crawler.extract import Candidate, candidate_from_page, candidates_from_items, extract
 from crawler.http import FetchError, NotModified, PoliteClient, Validators
-from crawler.models import Source
-from crawler.notify.telegram import TelegramError, TelegramNotifier, format_alert
+from crawler.models import Opportunity, Source
+from crawler.notify.telegram import TelegramError, TelegramNotifier, format_opportunity
 from crawler.scheduler import select_sources
+from crawler.score import alert_level, apply_score
 from crawler.storage import Snapshot, Storage
+from crawler.urls import registered_domain
 
 log = logging.getLogger("crawler.run")
 
@@ -40,15 +50,37 @@ class RunReport:
     changes: int = 0
     baselines: int = 0
     alerts: int = 0
+    opportunities: int = 0  # fiches nouvelles ou mises à jour
+    digest: int = 0  # fiches gardées pour le résumé quotidien
+    excluded: int = 0  # fiches écartées (arnaque, périmée)
     errors: list[str] = field(default_factory=list)
     postponed: int = 0
 
     def summary(self) -> str:
         return (
             f"Run terminé : {self.checked} sources vérifiées, {self.changes} changements, "
-            f"{self.alerts} alertes, {self.baselines} nouvelles références, "
+            f"{self.opportunities} fiches, {self.alerts} alertes, {self.digest} pour le résumé, "
+            f"{self.excluded} écartées, {self.baselines} nouvelles références, "
             f"{len(self.errors)} erreurs, {self.postponed} reportées"
         )
+
+
+@dataclass
+class RunContext:
+    """Ce qui est commun à toutes les sources d'un run."""
+
+    settings: dict[str, Any]
+    rules: Rules
+    known_domains: set[str]
+    now: datetime
+
+    @property
+    def relay_families(self) -> set[str]:
+        return set(self.settings.get("alerts", {}).get("silent_families", []))
+
+    @property
+    def always_immediate(self) -> set[str]:
+        return set(self.settings.get("alerts", {}).get("always_immediate", []))
 
 
 def _parse_time(value: str | None) -> datetime | None:
@@ -70,12 +102,11 @@ async def check_source(
     db: Storage,
     client: PoliteClient,
     notifier: TelegramNotifier,
-    settings: dict[str, Any],
+    ctx: RunContext,
     report: RunReport,
-    now: datetime,
 ) -> None:
-    detection = settings.get("detection", {})
-    silent = set(settings.get("alerts", {}).get("silent_families", []))
+    detection = ctx.settings.get("detection", {})
+    now = ctx.now
     snap = db.get_snapshot(source.id) or Snapshot(source.id)
     if snap.etag or snap.last_modified:
         client.validators[source.url] = Validators(snap.etag, snap.last_modified)
@@ -113,19 +144,17 @@ async def check_source(
         report.changes += 1
         log.info("%s : changement détecté (+%d / -%d lignes%s)", source.id, len(change.added),
                  len(change.removed), ", ouverture probable" if change.opened else "")
-        if change.should_alert and source.famille not in silent:
+        if change.should_alert:
             try:
-                await notifier.send(format_alert(source, change,
-                                                 detection.get("excerpt_max_chars", 600)))
+                await process_change(source, result, change, db, notifier, ctx, report)
             except TelegramError as exc:
-                # On garde l'ancienne capture : le changement sera de nouveau alerté au run suivant.
+                # On garde l'ancienne capture : le changement sera de nouveau traité au run
+                # suivant, et la fiche non alertée le sera alors.
                 report.errors.append(f"{source.id} : {exc}")
                 log.error("%s : %s", source.id, exc)
                 snap.statut = "alerte non envoyée"
                 db.save_snapshot(snap)
                 return
-            report.alerts += 1
-            db.record_alert(source.id, "telegram", "brut", snap.verifie_le)
     else:
         report.unchanged += 1
 
@@ -136,6 +165,66 @@ async def check_source(
     snap.statut = "ok"
     snap.echecs_consecutifs = 0
     db.save_snapshot(snap)
+
+
+def new_candidates(source: Source, result: CollectResult, change: Change) -> list[Candidate]:
+    """Ce que le changement apporte : les éléments nouveaux d'une liste, ou la page."""
+    if result.kind == "page":
+        return [candidate_from_page(source, change)]
+    added = set(change.added)
+    items = filter_items(result.items, source.mots_declencheurs)
+    fresh: dict[str, Item] = {it.line(): it for it in items if it.line() in added}
+    return candidates_from_items(source, list(fresh.values()))
+
+
+def build_opportunity(candidate: Candidate, db: Storage, ctx: RunContext) -> Opportunity:
+    """F6 → F7 → F8 → F9 : du changement brut à la fiche notée, prête à enregistrer."""
+    opp = extract(candidate, ctx.now)
+    opp = classify(opp, candidate.source, ctx.rules)
+    opp, _ = deduplicate(db, opp, ctx.now, ctx.relay_families)
+    return apply_score(opp, ctx.now.date(), ctx.known_domains, ctx.settings.get("score"))
+
+
+def decide_level(opp: Opportunity, source: Source, change: Change, ctx: RunContext) -> str:
+    """Section 6 : niveau d'alerte d'une fiche, avec deux règles en plus du score.
+
+    - un passage « fermé → ouvert » sur une source B est toujours immédiat ;
+    - un site relais n'alerte jamais (il sert seulement à mesurer l'avance).
+    """
+    level = alert_level(opp, ctx.settings.get("score"))
+    if level == "exclu":
+        return level
+    if source.famille in ctx.relay_families:
+        return "archive"
+    if source.id in ctx.always_immediate or (change.opened and source.vitesse == "B"):
+        return "immediat"
+    return level
+
+
+async def process_change(source: Source, result: CollectResult, change: Change, db: Storage,
+                         notifier: TelegramNotifier, ctx: RunContext,
+                         report: RunReport) -> None:
+    sent_at = ctx.now.isoformat(timespec="seconds")
+    max_chars = ctx.settings.get("detection", {}).get("excerpt_max_chars", 600)
+    for candidate in new_candidates(source, result, change):
+        opp = build_opportunity(candidate, db, ctx)
+        level = decide_level(opp, source, change, ctx)
+        report.opportunities += 1
+        if level == "exclu":
+            report.excluded += 1
+            log.info("%s : fiche %s écartée (%s)", source.id, opp.short_id,
+                     "; ".join(opp.drapeaux) or opp.statut)
+        elif level == "resume":
+            report.digest += 1
+        already = db.has_alert(opp.id, "immediat") and source.id not in ctx.always_immediate
+        if level == "immediat" and not already:
+            db.save_opportunity(opp)  # enregistrée avant l'envoi : rien n'est perdu
+            await notifier.send(format_opportunity(opp, change.opened, max_chars))
+            db.record_alert(source.id, "telegram", "immediat", sent_at, opp.id)
+            if opp.statut == "nouveau":
+                opp = opp.model_copy(update={"statut": "alerté"})
+            report.alerts += 1
+        db.save_opportunity(opp)
 
 
 def _record_failure(source: Source, snap: Snapshot, reason: str, db: Storage,
@@ -155,6 +244,7 @@ async def run(
     speeds: Iterable[str],
     only: Iterable[str] = (),
     force: bool = False,
+    rules: Rules | None = None,
     now_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
 ) -> RunReport:
     now = now_fn()
@@ -166,7 +256,9 @@ async def run(
                          only=only, force=force)
     log.info("Sources à vérifier : %d (%s)", len(due), ", ".join(s.id for s in due) or "aucune")
     report = RunReport()
-    tasks = [asyncio.create_task(check_source(s, db, client, notifier, settings, report, now))
+    ctx = RunContext(settings, rules or Rules.load(),
+                     {registered_domain(s.url) for s in sources}, now)
+    tasks = [asyncio.create_task(check_source(s, db, client, notifier, ctx, report))
              for s in due]
     if tasks:
         done, pending = await asyncio.wait(tasks, timeout=run_cfg.get("time_budget_s", 270))

@@ -16,7 +16,7 @@ import os
 import httpx
 
 from crawler.detect import Change
-from crawler.models import Source
+from crawler.models import Opportunity, Source
 
 log = logging.getLogger(__name__)
 
@@ -49,6 +49,41 @@ def format_alert(source: Source, change: Change, excerpt_max_chars: int = 600) -
               f"<code>{e(source.id)}</code>"]
     text = "\n".join(lines)
     if len(text) > MAX_MESSAGE_CHARS:  # garde-fou : l'extrait est déjà limité
+        text = text[: MAX_MESSAGE_CHARS - 1] + "…"
+    return text
+
+
+COST_LABELS = {"gratuit": "gratuit / financé", "partiel": "partiellement financé",
+               "payant": "payant", "inconnu": "inconnu"}
+
+
+def format_opportunity(opp: Opportunity, opened: list[str] | None = None,
+                       excerpt_max_chars: int = 600) -> str:
+    """Alerte immédiate d'une fiche (section 6) : titre, organisation, type, date limite,
+    score et sa raison, lien officiel, et l'identifiant court pour répondre au bot."""
+    e = html.escape
+    head = "🚀 <b>Ouverture probable</b>" if opened else "🔔 <b>Nouvelle opportunité</b>"
+    lines = [head, f"<b>{e(opp.titre)}</b>", e(opp.organisation)]
+    if opp.type:
+        lines.append(f"Type : {e(opp.type)}")
+    lines.append(f"Date limite : {opp.date_limite.strftime('%d/%m/%Y')}" if opp.date_limite
+                 else "Date limite : non trouvée")
+    lines.append(f"Coût : {COST_LABELS.get(opp.cout, opp.cout)}")
+    lines.append(f"Score : <b>{opp.score}/100</b>")
+    if opp.raison:
+        lines.append(f"<i>{e(opp.raison)}</i>")
+    if opened:
+        lines.append(f"Mots apparus : {e(', '.join(opened))}")
+    extract = opp.extrait.strip()
+    if extract and extract != opp.titre:
+        if len(extract) > excerpt_max_chars:
+            extract = extract[: excerpt_max_chars - 1] + "…"
+        lines += ["", f"<i>{e(extract)}</i>"]
+    lines += ["", f'<a href="{e(opp.url, quote=True)}">Lien officiel</a>',
+              f"Répondre : /postule {opp.short_id} · /ignore {opp.short_id}"
+              f" · /prepare {opp.short_id}"]
+    text = "\n".join(lines)
+    if len(text) > MAX_MESSAGE_CHARS:
         text = text[: MAX_MESSAGE_CHARS - 1] + "…"
     return text
 
@@ -107,3 +142,24 @@ class TelegramNotifier:
                 if attempt < 3:
                     await asyncio.sleep(2 * attempt)
         raise TelegramError(f"Envoi Telegram échoué : {error}")
+
+    async def get_updates(self, offset: int | None = None) -> list[dict]:
+        """Messages reçus par le bot depuis `offset` (méthode getUpdates, sans serveur).
+
+        Telegram garde les messages 24 h : un run toutes les 15 min les lit tous.
+        """
+        if self.dry_run:
+            return []
+        params: dict[str, object] = {"timeout": 0, "allowed_updates": '["message"]'}
+        if offset is not None:
+            params["offset"] = offset
+        url = f"{API_BASE}/bot{self._token}/getUpdates"
+        async with httpx.AsyncClient(transport=self._transport, timeout=self._timeout) as client:
+            try:
+                resp = await client.get(url, params=params)
+            except httpx.HTTPError as exc:
+                raise TelegramError(f"Lecture des messages échouée : erreur réseau "
+                                    f"({type(exc).__name__})") from None
+        if resp.status_code != 200:
+            raise TelegramError(f"Lecture des messages échouée : HTTP {resp.status_code}")
+        return list(resp.json().get("result", []))
