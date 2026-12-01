@@ -70,7 +70,17 @@ jobs:
     steps:
       - name: Attendre le prochain créneau (13 min)
         run: sleep 780
-      - name: Relancer crawl
-        run: gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+      - name: Relancer crawl (sauf si un autre crawl tourne déjà)
+        # Évite de multiplier les chaînes quand le planning GitHub lance aussi des runs.
+        run: |
+          others=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml --limit 20 \
+            --json databaseId,status \
+            --jq "[.[] | select(.status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
+          if [ "$others" = 0 ]; then
+            gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "Prochain crawl lancé."
+          else
+            echo "Un autre crawl est déjà en cours ou en attente : pas de relance."
+          fi
         env:
           GH_TOKEN: ${{ github.token }}
