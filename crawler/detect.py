@@ -3,7 +3,7 @@
 Étapes :
 1. extraire la zone utile (sélecteur CSS du registre, sinon zone par défaut) ;
 2. normaliser le texte pour ignorer ce qui bouge sans importance (espaces, date du jour,
-   compteurs de vues ou de candidats, « il y a 3 heures ») ;
+   compteurs de vues ou de candidats, « il y a 3 heures », lignes qui ne sont qu'une URL) ;
 3. calculer une empreinte SHA-256 et comparer avec la capture précédente ;
 4. repérer en priorité le passage « fermé → ouvert » : un mot déclencheur absent avant,
    présent maintenant.
@@ -45,6 +45,8 @@ RE_RELATIVE = re.compile(
 )
 RE_COPYRIGHT = re.compile(r"(?:©|\(c\)|copyright)\s*\d{4}(?:\s*[-–]\s*\d{4})?", re.IGNORECASE)
 RE_SPACES = re.compile(r"\s+")
+# Ligne qui n'est qu'une adresse : souvent de la configuration JavaScript, pas du contenu.
+RE_URL_ONLY = re.compile(r"^(?:https?:)?//\S+$|^/[\w./?=&%-]+$")
 
 
 def today_patterns(today: date) -> list[str]:
@@ -60,7 +62,7 @@ def today_patterns(today: date) -> list[str]:
 
 def normalize_line(line: str, today: date | None = None) -> str:
     line = RE_SPACES.sub(" ", line).strip()
-    if not line:
+    if not line or RE_URL_ONLY.match(line):
         return ""
     for pat in today_patterns(today or date.today()):
         line = re.sub(re.escape(pat), "<DATE_DU_JOUR>", line, flags=re.IGNORECASE)

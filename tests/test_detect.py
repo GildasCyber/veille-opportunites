@@ -126,3 +126,11 @@ def test_excerpt_is_truncated():
     text = change.excerpt(60)
     assert len(text) < 120
     assert text.endswith("lignes)")
+
+
+def test_url_only_lines_are_dropped():
+    text = ("https://cdn.example.com/app.js\n//static.example.com/x\n"
+            "/v2/global/en/sign-in.html\nApply now")
+    assert normalize_text(text, TODAY) == "Apply now"
+    assert normalize_line("Voir https://ex.org pour postuler", TODAY) == \
+        "Voir https://ex.org pour postuler"
