@@ -39,10 +39,13 @@ DEFAULTS: dict[str, Any] = {
     "experience_penalty": 0,
     # Article de flux sans date limite, publié il y a plus de N jours : sans doute clos.
     "stale_after_days": 60,
+    # Titres d'articles de conseils (guides, astuces, listes) : ce ne sont pas des offres.
+    "article_titles": [],
 }
 
 SCAM = "arnaque"
 EXPIRED = "périmée"
+ARTICLE = "article"
 
 # Types pour lesquels des frais de dossier sont un signal d'arnaque (une conférence ou
 # une certification peut être payante sans être une arnaque).
@@ -86,6 +89,17 @@ RE_EXPERIENCE = re.compile(
 RE_JUNIOR = re.compile(r"\bjunior\b|entry[- ]level|graduate|new grad|débutant|jeune diplômé|"
                        r"\bintern(?:ship)?\b|\bstage\b|no experience|sans expérience|"
                        r"fellow(?:ship)?|residency|apprenti", re.IGNORECASE)
+
+
+def advice_article(title: str, patterns: Iterable[str]) -> str | None:
+    """Ce qui montre qu'un titre est un article de conseils (« Voici comment… »), sinon None.
+
+    Les motifs (expressions régulières) sont dans `settings.yaml` : `score.article_titles`.
+    """
+    for pattern in patterns or []:
+        if m := re.search(pattern, title, re.IGNORECASE):
+            return m.group(0).strip()
+    return None
 
 
 def experience_required(opp: Opportunity) -> str | None:
@@ -225,6 +239,8 @@ def compute(opp: Opportunity, today: date, known_domains: Iterable[str] = (),
                         else f"{label} {points} ({why})" for points, label, why in parts)
     flags = scam_and_expiry_flags(opp, today, known_domains, c["lookalike_similarity"],
                                   int(c["stale_after_days"] or 0))
+    if why := advice_article(opp.titre, c["article_titles"]):
+        flags.append(f"{ARTICLE} : guide ou conseils, pas une offre (« {why} »)")
     return ScoreResult(total, reason, flags)
 
 
@@ -242,7 +258,7 @@ def apply_score(opp: Opportunity, today: date, known_domains: Iterable[str] = ()
 def alert_level(opp: Opportunity, cfg: dict[str, Any] | None = None) -> str:
     """Canal d'une fiche notée : « immediat », « resume », « archive » ou « exclu »."""
     c = settings_with_defaults(cfg)
-    if any(f.startswith((SCAM, EXPIRED)) for f in opp.drapeaux) or opp.statut == "expiré":
+    if any(f.startswith((SCAM, EXPIRED, ARTICLE)) for f in opp.drapeaux) or opp.statut == "expiré":
         return "exclu"
     if opp.score >= c["immediate_threshold"]:
         return "immediat"

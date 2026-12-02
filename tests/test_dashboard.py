@@ -163,3 +163,8 @@ def test_domains_reread_with_current_words():
         data = collect(db, NOW, {}, Rules.load())
     row = next(o for o in data["opportunities"] if o["titre"].endswith("Human Security"))
     assert row["domaines"] == ["autre"]
+
+
+def test_advice_article_state():
+    o = opp("g", 44, drapeaux=["article : guide ou conseils, pas une offre (« Guide »)"])
+    assert state_of(o, NOW.date()) == "article"

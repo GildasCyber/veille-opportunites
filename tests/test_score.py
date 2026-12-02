@@ -167,3 +167,22 @@ def test_academic_year_already_started_without_deadline():
     assert not compute(opp(titre="Bourse 2027-2028"), TODAY, KNOWN, PROFILE).expired
     later = opp(titre="WAHO 2026/2027 Scholarships", date_limite=date(2027, 1, 10))
     assert not compute(later, TODAY, KNOWN, PROFILE).expired
+
+
+@pytest.mark.parametrize("title, article", [
+    ("Bourse CSC : Voici comment la décrocher", True),
+    ("Bourse MEXT : Guide complet de candidature", True),
+    ("12 sites pour trouver un stage en France et à l’étranger", True),
+    ("Bourses d’études disponibles en octobre 2026", True),
+    ("21 Hot Job Opportunities Currently Open – November 7, 2026", True),
+    ("How to Write a Winning Cover Letter: 10 Practical Tips", True),
+    ("Erasmus Mundus CYBERUS", False),
+    ("Google Developer Student Clubs Lead 2027", False),
+    ("Mastercard Foundation Scholars", False),
+])
+def test_advice_articles_are_not_offers(title, article):
+    """Retour du 2026-12-02 : les guides de LeBoursier apparaissaient comme des bourses."""
+    r = compute(opp(titre=title), TODAY, KNOWN, PROFILE)
+    assert any(f.startswith("article") for f in r.flags) is article
+    if article:
+        assert alert_level(opp(titre=title, drapeaux=r.flags), PROFILE) == "exclu"
