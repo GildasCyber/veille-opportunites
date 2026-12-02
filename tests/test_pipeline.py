@@ -373,3 +373,26 @@ async def test_harvest_can_be_disabled_and_skips_test_page():
         async with make_client(site.handler, FakeClock()) as client:
             r = await run(db, test_page, client, tg.notifier(), ["B"], now_fn=lambda: now)
         assert r.harvested == 0  # la page de test n'est pas une offre
+
+
+async def test_ai_budget_left_summarizes_backlog():
+    """Le budget IA restant résume les fiches d'inventaire qui n'ont pas de résumé."""
+    import json
+
+    from crawler.extract_ai import AIEnricher
+
+    def ai_handler(request: httpx.Request) -> httpx.Response:
+        answer = {"resume": "Résumé tardif."}
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [
+            {"text": json.dumps(answer)}]}}]})
+
+    site, tg = FakeSite(page("Bourse ouverte")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="ex")])
+        await run_once(db, site, tg, now)  # sans IA : fiche d'inventaire sans résumé
+        assert db.list_opportunities()[0].resume == ""
+        ai = AIEnricher({}, {"Bourse d'études"}, env={"GEMINI_API_KEY": "k"},
+                        transport=httpx.MockTransport(ai_handler))
+        await run_once(db, site, tg, now + timedelta(minutes=40), ai=ai)
+        assert db.list_opportunities()[0].resume == "Résumé tardif."

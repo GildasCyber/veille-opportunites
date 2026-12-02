@@ -17,6 +17,7 @@ journaux.
 
 from __future__ import annotations
 
+import asyncio
 import json
 import logging
 import os
@@ -33,6 +34,15 @@ from crawler.models import Cost, Opportunity
 log = logging.getLogger(__name__)
 
 GEMINI_URL = "https://generativelanguage.googleapis.com/v1beta/models/{model}:generateContent"
+GEMINI_LIST_URL = "https://generativelanguage.googleapis.com/v1beta/models"
+# Quand les modèles configurés ont disparu : morceaux de nom recherchés, par préférence.
+PREFER = {
+    "gemini": ["flash-lite", "flash"],
+    "groq": ["gpt-oss-20b", "llama-3.1-8b", "gpt-oss", "llama"],
+    "nvidia": ["llama-3.3-70b-instruct", "llama-3.1-8b-instruct", "instruct"],
+}
+RE_UNSUITABLE = re.compile(r"preview|exp|tts|image|audio|embed|vision|guard|whisper|live|"
+                           r"thinking|robotics|computer-use", re.IGNORECASE)
 # Fournisseurs au format « chat completions » d'OpenAI : même requête, autre adresse.
 OPENAI_LIKE_URLS = {
     "groq": "https://api.groq.com/openai/v1/chat/completions",
@@ -44,6 +54,8 @@ DEFAULTS: dict[str, Any] = {
     "max_calls_per_run": 20,
     "timeout_s": 30,
     "max_input_chars": 4000,
+    # Espacement entre deux appels : les offres gratuites limitent les requêtes/minute.
+    "min_interval_s": 4,
     "providers": ["gemini", "groq", "nvidia"],
     # Plusieurs modèles par fournisseur : si l'un est retiré (404), on passe au suivant.
     "gemini_models": ["gemini-2.5-flash-lite", "gemini-2.5-flash"],
@@ -176,10 +188,17 @@ class AIEnricher:
         self.calls = 0
         self.dead: set[str] = set()  # fournisseurs en quota ou en panne pour ce run
         self.stats: dict[str, int] = {}
+        self.models: dict[str, list[str]] = {}  # modèles encore utilisables ce run
+        self.discovered: set[str] = set()
 
     @property
     def active(self) -> bool:
         return bool(self.cfg["enabled"]) and bool(self.providers)
+
+    @property
+    def exhausted(self) -> bool:
+        return (self.calls >= int(self.cfg["max_calls_per_run"])
+                or all(p in self.dead for p in self.providers))
 
     def prompt(self, opp: Opportunity) -> str:
         text = opp.extrait[: int(self.cfg["max_input_chars"])]
@@ -191,6 +210,8 @@ class AIEnricher:
         """Fiche complétée par l'IA, ou la fiche d'origine si l'IA n'a pas pu répondre."""
         if not self.active or opp.resume or self.calls >= int(self.cfg["max_calls_per_run"]):
             return opp
+        if self.calls and float(self.cfg["min_interval_s"]) > 0:
+            await asyncio.sleep(float(self.cfg["min_interval_s"]))
         self.calls += 1
         prompt = self.prompt(opp)
         async with httpx.AsyncClient(timeout=float(self.cfg["timeout_s"]),
@@ -211,9 +232,54 @@ class AIEnricher:
                  opp.short_id)
         return opp
 
+    def _models(self, provider: str) -> list[str]:
+        if provider not in self.models:
+            self.models[provider] = list(self.cfg[f"{provider}_models"])
+        return self.models[provider]
+
+    async def _discover(self, client: httpx.AsyncClient, provider: str) -> list[str]:
+        """Modèles réellement proposés par le fournisseur, les mieux adaptés d'abord.
+
+        Les fournisseurs retirent leurs modèles sans prévenir (constaté le 2026-12-02 :
+        gemini-2.5-flash-lite et gemini-2.5-flash répondaient 404). Plutôt que d'attendre
+        une mise à jour de settings.yaml, on demande la liste au fournisseur.
+        """
+        if provider in self.discovered:
+            return []
+        self.discovered.add(provider)
+        try:
+            if provider == "gemini":
+                resp = await client.get(GEMINI_LIST_URL, params={"pageSize": 200},
+                                        headers={"x-goog-api-key": self.keys["gemini"]})
+                data = resp.json() if resp.status_code == 200 else {}
+                names = [m.get("name", "").removeprefix("models/") for m in data.get("models", [])
+                         if "generateContent" in m.get("supportedGenerationMethods", [])]
+            else:
+                url = OPENAI_LIKE_URLS[provider].removesuffix("/chat/completions") + "/models"
+                resp = await client.get(url, headers={
+                    "Authorization": f"Bearer {self.keys[provider]}"})
+                data = resp.json() if resp.status_code == 200 else {}
+                names = [m.get("id", "") for m in data.get("data", [])]
+        except (httpx.HTTPError, ValueError, AttributeError):
+            return []
+        names = [n for n in names if n and not RE_UNSUITABLE.search(n)]
+        ranked: list[str] = []
+        for wanted in self.cfg.get(f"{provider}_prefer", PREFER.get(provider, [])):
+            ranked += sorted((n for n in names if wanted in n and n not in ranked), reverse=True)
+        chosen = ranked[:3]
+        log.info("IA %s : modèles disponibles retenus : %s", provider,
+                 ", ".join(chosen) or "aucun")
+        return chosen
+
     async def _ask(self, client: httpx.AsyncClient, provider: str, prompt: str) -> str:
-        models = self.cfg[f"{provider}_models"]
-        for model in models:
+        models = self._models(provider)
+        while True:
+            if not models:
+                models += await self._discover(client, provider)
+                if not models:
+                    self.dead.add(provider)
+                    raise ProviderError("aucun modèle disponible")
+            model = models[0]
             try:
                 if provider == "gemini":
                     resp = await client.post(
@@ -231,9 +297,10 @@ class AIEnricher:
                               "messages": [{"role": "user", "content": prompt}]})
             except httpx.HTTPError as exc:
                 raise ProviderError(f"réseau ({type(exc).__name__})") from exc
-            if resp.status_code in (404, 400) and model != models[-1]:
-                log.info("IA %s : modèle %s indisponible (%s), modèle suivant",
-                         provider, model, resp.status_code)
+            if resp.status_code == 404:
+                # Modèle retiré : on l'oublie pour le reste du run et on essaie le suivant.
+                log.info("IA %s : modèle %s indisponible (404)", provider, model)
+                models.remove(model)
                 continue
             if resp.status_code in (401, 403, 429) or resp.status_code >= 500:
                 # Clé refusée, quota du jour atteint ou panne : inutile de réessayer ce run.
@@ -248,4 +315,3 @@ class AIEnricher:
                 return data["choices"][0]["message"]["content"]
             except (ValueError, KeyError, IndexError, TypeError) as exc:
                 raise ProviderError("réponse inattendue") from exc
-        raise ProviderError("aucun modèle disponible")

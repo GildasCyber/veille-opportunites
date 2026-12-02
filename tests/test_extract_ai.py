@@ -82,19 +82,52 @@ async def test_falls_back_to_groq_then_nvidia():
     assert [r.url.host for r in fake.requests[3:]] == ["integrate.api.nvidia.com"]
 
 
-async def test_retired_model_tries_next_model():
+async def test_retired_models_trigger_discovery_once():
+    """Modèles configurés retirés (404) : on demande la liste au fournisseur, une fois."""
     calls: list[str] = []
 
     def handler(request: httpx.Request) -> httpx.Response:
-        calls.append(request.url.path)
-        if "flash-lite" in request.url.path:
-            return httpx.Response(404, json={"error": "not found"})
-        return httpx.Response(200, json=gemini_reply(ANSWER))
+        path = request.url.path
+        calls.append(f"{request.method} {path}")
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": [
+                {"name": "models/gemini-9-pro", "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-9-flash-lite-preview",
+                 "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/gemini-9-flash-lite",
+                 "supportedGenerationMethods": ["generateContent"]},
+                {"name": "models/text-embedding-9", "supportedGenerationMethods": ["embedContent"]},
+            ]})
+        if "gemini-9-flash-lite:" in path:
+            return httpx.Response(200, json=gemini_reply(ANSWER))
+        return httpx.Response(404, json={"error": "not found"})
 
-    ai = AIEnricher({}, TYPES, env={"GEMINI_API_KEY": "g"},
-                    transport=httpx.MockTransport(handler))
+    ai = AIEnricher({"gemini_models": ["gemini-2.5-flash-lite"]}, TYPES,
+                    env={"GEMINI_API_KEY": "g"}, transport=httpx.MockTransport(handler))
     assert (await ai.enrich(opp())).resume
-    assert len(calls) == 2 and "gemini-2.5-flash:" in calls[1]
+    assert calls == ["POST /v1beta/models/gemini-2.5-flash-lite:generateContent",
+                     "GET /v1beta/models",
+                     "POST /v1beta/models/gemini-9-flash-lite:generateContent"]
+    # Fiche suivante : directement le bon modèle, sans nouvelle découverte.
+    await ai.enrich(opp(id="other"))
+    assert calls[-1] == "POST /v1beta/models/gemini-9-flash-lite:generateContent"
+    assert len(calls) == 4
+
+
+async def test_no_model_at_all_disables_provider_for_the_run():
+    calls: list[str] = []
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.method)
+        if request.method == "GET":
+            return httpx.Response(200, json={"models": []})
+        return httpx.Response(404)
+
+    ai = AIEnricher({"gemini_models": ["old"]}, TYPES, env={"GEMINI_API_KEY": "g"},
+                    transport=httpx.MockTransport(handler))
+    await ai.enrich(opp())
+    await ai.enrich(opp(id="other"))
+    assert calls == ["POST", "GET"] and "gemini" in ai.dead
 
 
 async def test_without_keys_nothing_is_called():

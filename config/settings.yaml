@@ -89,10 +89,14 @@ ai:
   # un fournisseur sans clé est sauté ; sans aucune clé, les règles suffisent.
   enabled: true
   max_calls_per_run: 20
+  # Le budget restant d'un run sert à résumer les fiches qui n'ont pas encore de résumé.
+  min_interval_s: 4
   timeout_s: 30
   providers: [gemini, groq, nvidia]
-  # Si un modèle est retiré par le fournisseur, le suivant de la liste est essayé.
-  gemini_models: [gemini-2.5-flash-lite, gemini-2.5-flash]
+  # Modèles essayés d'abord ; s'ils sont retirés (404) ou si la liste est vide, le robot
+  # demande au fournisseur ses modèles actuels et prend le meilleur (« flash-lite »…).
+  # Les modèles gemini-2.5-* répondaient 404 le 2026-12-02 : liste vide = découverte.
+  gemini_models: []
   groq_models: [openai/gpt-oss-20b, llama-3.1-8b-instant]
   nvidia_models: [meta/llama-3.3-70b-instruct, meta/llama-3.1-8b-instruct]
 
