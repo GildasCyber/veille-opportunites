@@ -42,8 +42,11 @@ def collect(db: Storage, now: datetime, score_cfg: dict[str, Any] | None = None)
     for opp in db.list_opportunities(statuses=ACTIVE_STATUSES):
         # « immediat » aussi : une fiche bien notée d'un relais ou d'une recherche par
         # mots-clés n'a pas eu d'alerte immédiate, elle passe par le résumé.
+        # Les fiches de l'inventaire initial (offres déjà en ligne) restent sur le tableau
+        # de bord : sinon le premier résumé en listerait des centaines.
         if alert_level(opp, score_cfg) in ("resume", "immediat") \
-                and not db.has_alert(opp.id, "resume") and not db.has_alert(opp.id, "immediat"):
+                and not db.has_alert(opp.id, "resume") and not db.has_alert(opp.id, "immediat") \
+                and opp.origine != "inventaire":
             digest.to_review.append(opp)
         if opp.date_limite and today <= opp.date_limite <= today + timedelta(DEADLINE_DAYS) \
                 and alert_level(opp, score_cfg) != "exclu":

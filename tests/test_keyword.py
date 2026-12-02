@@ -128,7 +128,8 @@ async def test_keyword_results_go_to_digest_not_immediate():
                             now_fn=lambda: now + timedelta(days=2))
         assert r.opportunities == 1 and r.alerts == 0 and r.digest == 1
         assert sent == [] and r_b.checked == 0
-        opp = db.list_opportunities()[0]
+        # « Ancien article » était déjà là au premier passage : fiche d'inventaire.
+        opp = next(o for o in db.list_opportunities() if o.origine != "inventaire")
         assert opp.score >= 70 and opp.type == "Bourse d'études"
 
 

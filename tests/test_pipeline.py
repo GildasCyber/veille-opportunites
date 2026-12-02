@@ -330,10 +330,46 @@ async def test_ai_summary_on_new_fiche_only():
     with Storage(":memory:") as db:
         db.sync_sources([make_source(id="ex", mots_declencheurs="applications open")])
         await run_once(db, site, tg, now, ai=enricher())
-        assert calls == []  # première capture : aucune fiche, aucun appel
+        # Première capture : une seule fiche (l'inventaire de la page), résumée par l'IA.
+        assert len(calls) == 1 and tg.messages == []
         site.body = page("Applications open")
         await run_once(db, site, tg, now + timedelta(minutes=40), ai=enricher())
-        assert calls == ["generativelanguage.googleapis.com"]
-        fiche = db.list_opportunities()[0]
+        assert len(calls) == 2  # l'inventaire n'est pas refait
+        fiche = next(o for o in db.list_opportunities() if o.origine != "inventaire")
         assert fiche.resume.startswith("Bootcamp gratuit")
         assert "📝 Bootcamp gratuit" in tg.messages[-1]
+
+
+
+async def test_harvest_lists_offers_already_online_without_alert():
+    """Au premier passage, les offres déjà présentes deviennent des fiches, sans alerte."""
+    site, tg = FakeSite(page("Bourse ouverte jusqu'au 15 janvier 2027")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="ex", organisation="Université X")])
+        r = await run_once(db, site, tg, now)
+        assert r.harvested == 1 and r.alerts == 0 and tg.messages == []
+        fiche = db.list_opportunities()[0]
+        assert fiche.origine == "inventaire" and fiche.titre == "Université X"
+        assert fiche.date_limite is not None
+        # Une seule fois par source.
+        r2 = await run_once(db, site, tg, now + timedelta(minutes=40))
+        assert r2.harvested == 0 and len(db.list_opportunities()) == 1
+
+
+async def test_harvest_can_be_disabled_and_skips_test_page():
+    site, tg = FakeSite(page("x")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    off = {**SETTINGS, "harvest": {"enabled": False}}
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="ex")])
+        clock = FakeClock()
+        async with make_client(site.handler, clock) as client:
+            r = await run(db, off, client, tg.notifier(), ["B"], now_fn=lambda: now)
+        assert r.harvested == 0
+    test_page = {**SETTINGS, "alerts": {**SETTINGS["alerts"], "always_immediate": ["test-page"]}}
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="test-page")])
+        async with make_client(site.handler, FakeClock()) as client:
+            r = await run(db, test_page, client, tg.notifier(), ["B"], now_fn=lambda: now)
+        assert r.harvested == 0  # la page de test n'est pas une offre

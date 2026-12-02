@@ -33,7 +33,13 @@ from crawler.detect import (
     items_to_text,
     normalize_text,
 )
-from crawler.extract import Candidate, candidate_from_page, candidates_from_items, extract
+from crawler.extract import (
+    EXCERPT_MAX,
+    Candidate,
+    candidate_from_page,
+    candidates_from_items,
+    extract,
+)
 from crawler.extract_ai import AIEnricher
 from crawler.http import FetchError, NotModified, PoliteClient, Validators
 from crawler.models import Opportunity, Source
@@ -56,6 +62,7 @@ class RunReport:
     opportunities: int = 0  # fiches nouvelles ou mises à jour
     digest: int = 0  # fiches gardées pour le résumé quotidien
     excluded: int = 0  # fiches écartées (arnaque, périmée)
+    harvested: int = 0  # fiches de l'inventaire initial (offres déjà en ligne)
     errors: list[str] = field(default_factory=list)
     postponed: int = 0
 
@@ -63,7 +70,8 @@ class RunReport:
         return (
             f"Run terminé : {self.checked} sources vérifiées, {self.changes} changements, "
             f"{self.opportunities} fiches, {self.alerts} alertes, {self.digest} pour le résumé, "
-            f"{self.excluded} écartées, {self.baselines} nouvelles références, "
+            f"{self.excluded} écartées, {self.harvested} inventoriées, "
+            f"{self.baselines} nouvelles références, "
             f"{len(self.errors)} erreurs, {self.postponed} reportées"
         )
 
@@ -172,6 +180,9 @@ async def check_source(
     else:
         report.unchanged += 1
 
+    if needs_harvest(source, db, ctx):
+        await harvest(source, result, text, db, ctx, report)
+
     snap.contenu_normalise = text
     snap.empreinte = fingerprint(text)
     snap.etag = validators.etag if validators else None
@@ -189,6 +200,49 @@ def new_candidates(source: Source, result: CollectResult, change: Change) -> lis
     items = filter_items(result.items, source.mots_declencheurs)
     fresh: dict[str, Item] = {it.line(): it for it in items if it.line() in added}
     return candidates_from_items(source, list(fresh.values()))
+
+
+HARVEST_KEY = "inventaire:{}"
+
+
+def needs_harvest(source: Source, db: Storage, ctx: RunContext) -> bool:
+    """Une source n'a jamais été inventoriée : ses offres déjà en ligne n'ont pas de fiche."""
+    cfg = ctx.settings.get("harvest", {})
+    return (bool(cfg.get("enabled", True)) and source.id not in ctx.always_immediate
+            and source.famille not in ctx.silent
+            and db.get_state(HARVEST_KEY.format(source.id)) is None)
+
+
+async def harvest(source: Source, result: CollectResult, text: str, db: Storage,
+                  ctx: RunContext, report: RunReport) -> None:
+    """Inventaire initial : une fiche pour chaque offre déjà présente, sans alerte.
+
+    La détection de changement ne voit que les nouveautés ; sans cet inventaire, les
+    bourses déjà ouvertes au premier passage n'apparaîtraient jamais. Ces fiches vont
+    au tableau de bord (et aux dates limites du résumé), jamais en alerte immédiate.
+    """
+    cfg = ctx.settings.get("harvest", {})
+    if result.kind == "page":
+        if not text:
+            return
+        candidates = [Candidate(source, source.organisation, source.url, text[:EXCERPT_MAX],
+                                page_level=True)]
+    else:
+        items = filter_items(result.items, source.mots_declencheurs)
+        candidates = candidates_from_items(source, items[: int(cfg.get("max_items", 30))])
+    at = ctx.now.isoformat(timespec="seconds")
+    for candidate in candidates:
+        opp = build_opportunity(candidate, db, ctx)
+        if ctx.ai is not None and not opp.resume:
+            opp = await ctx.ai.enrich(opp)
+            opp = apply_score(opp, ctx.now.date(), ctx.known_domains,
+                              ctx.settings.get("score"))
+        if not db.get_opportunity(opp.id):
+            opp = opp.model_copy(update={"origine": "inventaire"})
+        db.save_opportunity(opp)
+        report.harvested += 1
+    db.set_state(HARVEST_KEY.format(source.id), at)
+    log.info("%s : inventaire initial, %d fiches (sans alerte)", source.id, len(candidates))
 
 
 def build_opportunity(candidate: Candidate, db: Storage, ctx: RunContext) -> Opportunity:
