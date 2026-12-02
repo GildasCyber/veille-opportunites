@@ -54,3 +54,11 @@ def fixture_text(name: str) -> str:
 @pytest.fixture
 def clock() -> FakeClock:
     return FakeClock()
+
+
+@pytest.fixture(autouse=True)
+def _no_ai_pause(monkeypatch):
+    """Pas d'attente entre deux appels IA simulés."""
+    from crawler import extract_ai
+
+    monkeypatch.setitem(extract_ai.DEFAULTS, "min_interval_s", 0)

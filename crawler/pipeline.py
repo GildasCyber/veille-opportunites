@@ -245,6 +245,28 @@ async def harvest(source: Source, result: CollectResult, text: str, db: Storage,
     log.info("%s : inventaire initial, %d fiches (sans alerte)", source.id, len(candidates))
 
 
+async def summarize_backlog(db: Storage, ctx: RunContext) -> None:
+    """Budget IA restant : résumer les fiches ouvertes qui n'en ont pas encore
+    (inventaire, fiches d'avant l'IA), les mieux notées d'abord."""
+    ai = ctx.ai
+    if ai is None or ai.exhausted:
+        return
+    waiting = [o for o in db.list_opportunities(statuses=["nouveau", "alerté", "à préparer"])
+               if not o.resume and o.extrait and not o.drapeaux]
+    waiting.sort(key=lambda o: -o.score)
+    done = 0
+    for opp in waiting:
+        if ai.exhausted:
+            break
+        enriched = await ai.enrich(opp)
+        if enriched.resume:
+            db.save_opportunity(apply_score(enriched, ctx.now.date(), ctx.known_domains,
+                                            ctx.settings.get("score")))
+            done += 1
+    if done:
+        log.info("IA : %d fiches en attente résumées (%d restent)", done, len(waiting) - done)
+
+
 def build_opportunity(candidate: Candidate, db: Storage, ctx: RunContext) -> Opportunity:
     """F6 → F7 → F8 → F9 : du changement brut à la fiche notée, prête à enregistrer."""
     opp = extract(candidate, ctx.now)
@@ -376,6 +398,8 @@ async def run(
         for task in done:
             if task.exception() is not None:
                 report.errors.append(f"erreur interne : {task.exception()!r}")
+    if ctx.ai is not None:
+        await summarize_backlog(db, ctx)
     if ai.calls:
         log.info("IA : %d appels (%s)", ai.calls,
                  ", ".join(f"{p} {n}" for p, n in ai.stats.items()) or "aucune réponse")
