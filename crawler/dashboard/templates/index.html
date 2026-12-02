@@ -1,0 +1,426 @@
+<!doctype html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Veille opportunités</title>
+<meta name="description" content="Bourses, formations, stages, compétitions et emplois tech accessibles depuis le Burkina Faso, triés par score.">
+<style>
+:root {
+  --bg: #f7f7f5; --surface: #ffffff; --surface-2: #f0f0ec; --text: #1c1c1a; --muted: #6b6b66;
+  --border: #e2e2dc; --accent: #1f6f5c; --accent-soft: #e3f1ec;
+  --high: #1f6f5c; --high-bg: #dcefe8; --mid: #8a5a00; --mid-bg: #fbefd5;
+  --low: #6b6b66; --low-bg: #ecece8; --bad: #a3322a; --bad-bg: #f8e1de;
+  --radius: 10px;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #141413; --surface: #1d1d1b; --surface-2: #262624; --text: #ecece8; --muted: #a0a09a;
+    --border: #33332f; --accent: #6cc4a8; --accent-soft: #1f3a32;
+    --high: #7fd6b9; --high-bg: #1f3a32; --mid: #f0c46a; --mid-bg: #3a3020;
+    --low: #a0a09a; --low-bg: #2a2a27; --bad: #f08a80; --bad-bg: #3d2220;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #141413; --surface: #1d1d1b; --surface-2: #262624; --text: #ecece8; --muted: #a0a09a;
+  --border: #33332f; --accent: #6cc4a8; --accent-soft: #1f3a32;
+  --high: #7fd6b9; --high-bg: #1f3a32; --mid: #f0c46a; --mid-bg: #3a3020;
+  --low: #a0a09a; --low-bg: #2a2a27; --bad: #f08a80; --bad-bg: #3d2220;
+}
+* { box-sizing: border-box; }
+body { margin: 0; background: var(--bg); color: var(--text);
+  font: 15px/1.5 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; }
+a { color: var(--accent); }
+.wrap { max-width: 1040px; margin: 0 auto; padding: 0 16px 48px; }
+header { padding: 24px 0 8px; }
+h1 { font-size: 1.5rem; margin: 0 0 4px; }
+.sub { color: var(--muted); margin: 0; }
+.stats { display: flex; flex-wrap: wrap; gap: 8px; margin: 16px 0; }
+.stat { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 8px 14px; min-width: 120px; }
+.stat b { display: block; font-size: 1.3rem; }
+.stat span { color: var(--muted); font-size: .85rem; }
+nav.tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--border); margin: 8px 0 16px;
+  overflow-x: auto; }
+nav.tabs button { background: none; border: 0; border-bottom: 2px solid transparent; color: var(--muted);
+  padding: 10px 14px; font: inherit; cursor: pointer; white-space: nowrap; }
+nav.tabs button[aria-selected="true"] { color: var(--text); border-color: var(--accent); font-weight: 600; }
+.filters { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px;
+  background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 12px; margin-bottom: 12px; }
+.filters label { display: flex; flex-direction: column; font-size: .8rem; color: var(--muted); gap: 3px; }
+.filters .wide { grid-column: 1 / -1; }
+input, select { font: inherit; color: var(--text); background: var(--surface-2);
+  border: 1px solid var(--border); border-radius: 8px; padding: 7px 9px; width: 100%; }
+input[type=range] { padding: 0; accent-color: var(--accent); }
+#filters-toggle > summary { cursor: pointer; color: var(--muted); margin-bottom: 8px; font-size: .9rem; }
+@media (min-width: 561px) { #filters-toggle > summary { display: none; } }
+.bar { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; justify-content: space-between;
+  margin: 4px 0 12px; color: var(--muted); font-size: .9rem; }
+.chip-btn { font: inherit; font-size: .85rem; background: var(--surface); color: var(--text);
+  border: 1px solid var(--border); border-radius: 999px; padding: 5px 12px; cursor: pointer; }
+.chip-btn[aria-pressed="true"] { background: var(--accent-soft); border-color: var(--accent); color: var(--accent); }
+.list { display: grid; gap: 10px; }
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius);
+  padding: 14px 16px; display: grid; grid-template-columns: 52px 1fr; gap: 14px; }
+.card.dim { opacity: .65; }
+.score { width: 52px; height: 52px; border-radius: 12px; display: grid; place-items: center;
+  font-weight: 700; font-size: 1.15rem; }
+.s-high { background: var(--high-bg); color: var(--high); }
+.s-mid { background: var(--mid-bg); color: var(--mid); }
+.s-low { background: var(--low-bg); color: var(--low); }
+.card h3 { margin: 0 0 2px; font-size: 1rem; line-height: 1.35; overflow-wrap: anywhere; }
+.card h3 a { color: var(--text); text-decoration: none; }
+.card h3 a:hover { text-decoration: underline; }
+.meta { color: var(--muted); font-size: .88rem; overflow-wrap: anywhere; }
+.tags { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
+.tag { font-size: .78rem; border-radius: 999px; padding: 2px 9px; background: var(--surface-2);
+  border: 1px solid var(--border); }
+.tag.skill { background: var(--accent-soft); border-color: transparent; color: var(--accent); }
+.tag.urgent { background: var(--mid-bg); color: var(--mid); border-color: transparent; }
+.tag.bad { background: var(--bad-bg); color: var(--bad); border-color: transparent; }
+details { margin-top: 8px; font-size: .88rem; }
+details summary { cursor: pointer; color: var(--muted); }
+details p { margin: 6px 0 0; overflow-wrap: anywhere; }
+.more { display: block; margin: 16px auto 0; }
+.empty { text-align: center; color: var(--muted); padding: 32px 0; }
+.month h2 { font-size: 1rem; margin: 20px 0 8px; text-transform: capitalize; }
+.cal-row { display: grid; grid-template-columns: 92px 70px 1fr; gap: 10px; align-items: baseline;
+  padding: 8px 12px; background: var(--surface); border: 1px solid var(--border);
+  border-radius: 8px; margin-bottom: 6px; }
+.cal-row .d { font-weight: 600; }
+.cal-row .left { font-size: .82rem; color: var(--muted); }
+.cal-row .left.soon { color: var(--mid); font-weight: 600; }
+.cal-row a { overflow-wrap: anywhere; }
+table { width: 100%; border-collapse: collapse; background: var(--surface);
+  border: 1px solid var(--border); border-radius: var(--radius); overflow: hidden; font-size: .88rem; }
+th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+th { background: var(--surface-2); font-weight: 600; }
+.table-wrap { overflow-x: auto; }
+.h-ok { color: var(--high); } .h-warn { color: var(--mid); } .h-bad { color: var(--bad); font-weight: 600; }
+.h-none { color: var(--muted); }
+footer { color: var(--muted); font-size: .82rem; margin-top: 32px; }
+[hidden] { display: none !important; }
+@media (max-width: 560px) {
+  .card { grid-template-columns: 1fr; gap: 8px; }
+  .score { width: auto; height: auto; padding: 2px 10px; justify-self: start; font-size: .95rem; }
+  .cal-row { grid-template-columns: 1fr; gap: 2px; }
+  .stat { min-width: 0; flex: 1 1 40%; }
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <h1>Veille opportunités</h1>
+    <p class="sub">Bourses, formations, stages, compétitions et emplois tech accessibles depuis le Burkina Faso. Mis à jour le {{ generated }} (UTC).</p>
+    <div class="stats">
+      <div class="stat"><b>{{ counts.ouvertes }}</b><span>fiches ouvertes</span></div>
+      <div class="stat"><b>{{ counts.total }}</b><span>fiches au total</span></div>
+      <div class="stat"><b>{{ counts.sources }}</b><span>sources suivies</span></div>
+      <div class="stat"><b>{{ counts.cassees }}</b><span>sources cassées</span></div>
+    </div>
+  </header>
+
+  <nav class="tabs" role="tablist">
+    <button role="tab" data-tab="list" aria-selected="true">Opportunités</button>
+    <button role="tab" data-tab="calendar" aria-selected="false">Dates limites</button>
+    <button role="tab" data-tab="sources" aria-selected="false">Sources</button>
+  </nav>
+
+  <section id="filters-box">
+    <details id="filters-toggle" open>
+    <summary>Filtres</summary>
+    <div class="filters">
+      <label class="wide">Rechercher
+        <input id="f-q" type="search" placeholder="titre, organisation, mot de l'extrait…">
+      </label>
+      <label>Type <select id="f-type"></select></label>
+      <label>Domaine <select id="f-dom"></select></label>
+      <label>Famille <select id="f-fam"></select></label>
+      <label>Vitesse <select id="f-vit"></select></label>
+      <label>État <select id="f-etat"></select></label>
+      <label><span>Score minimum : <b id="f-score-v">0</b></span>
+        <input id="f-score" type="range" min="0" max="100" step="5" value="0">
+      </label>
+      <label id="sort-box">Trier par
+        <select id="f-sort">
+          <option value="score">Score</option>
+          <option value="limite">Date limite la plus proche</option>
+          <option value="recent">Plus récentes</option>
+        </select>
+      </label>
+    </div>
+    </details>
+    <div class="bar">
+      <span id="count"></span>
+      <span>
+        <button class="chip-btn" id="preset-skill" aria-pressed="false">Monter en compétences</button>
+        <button class="chip-btn" id="reset">Tout afficher</button>
+      </span>
+    </div>
+  </section>
+
+  <section id="tab-list" role="tabpanel">
+    <div class="list" id="list"></div>
+    <button class="chip-btn more" id="more" hidden>Afficher plus</button>
+  </section>
+
+  <section id="tab-calendar" role="tabpanel" hidden>
+    <div id="calendar"></div>
+  </section>
+
+  <section id="tab-sources" role="tabpanel" hidden>
+    <div class="bar">
+      <span id="src-count"></span>
+      <button class="chip-btn" id="src-problems" aria-pressed="false">Seulement les problèmes</button>
+    </div>
+    <div class="table-wrap"><table>
+      <thead><tr><th>Source</th><th>Famille</th><th>Méthode</th><th>Vitesse</th><th>Dernière vérification</th><th>État</th></tr></thead>
+      <tbody id="sources"></tbody>
+    </table></div>
+  </section>
+
+  <footer>
+    Score sur 100 : éligibilité, domaine, coût, urgence et profil (la montée en compétences passe avant les postes qui exigent de l'expérience). Les offres viennent de sources publiques ; vérifie toujours sur le site officiel avant de postuler.
+    <a href="https://github.com/GildasCyber/veille-opportunites">Code source</a>.
+  </footer>
+</div>
+
+<script id="data" type="application/json">{{ data_json | safe }}</script>
+<script>
+(function () {
+  "use strict";
+  var DATA = JSON.parse(document.getElementById("data").textContent);
+  var TODAY = new Date(DATA.today + "T00:00:00Z");
+  var SKILL = DATA.skill_types;
+  var PAGE = 60;
+  var shown = PAGE;
+  var $ = function (id) { return document.getElementById(id); };
+
+  function el(tag, attrs, children) {
+    var n = document.createElement(tag);
+    Object.keys(attrs || {}).forEach(function (k) {
+      if (k === "text") n.textContent = attrs[k]; else n.setAttribute(k, attrs[k]);
+    });
+    (children || []).forEach(function (c) { if (c) n.appendChild(c); });
+    return n;
+  }
+  function daysLeft(iso) {
+    if (!iso) return null;
+    return Math.round((new Date(iso + "T00:00:00Z") - TODAY) / 86400000);
+  }
+  function fmtDate(iso) {
+    if (!iso) return "";
+    var p = iso.split("-");
+    return p[2] + "/" + p[1] + "/" + p[0];
+  }
+  function uniq(values) {
+    return Array.from(new Set(values.filter(Boolean))).sort(function (a, b) { return a.localeCompare(b, "fr"); });
+  }
+  function fill(select, label, values, extra) {
+    select.innerHTML = "";
+    select.appendChild(el("option", {value: "", text: label}));
+    (extra || []).forEach(function (o) { select.appendChild(el("option", {value: o[0], text: o[1]})); });
+    values.forEach(function (v) { select.appendChild(el("option", {value: v, text: v})); });
+  }
+
+  var opps = DATA.opportunities;
+  fill($("f-type"), "Tous les types", DATA.types, [["@skill", "Monter en compétences (formations, bourses…)"]]);
+  fill($("f-dom"), "Tous les domaines", uniq([].concat.apply([], opps.map(function (o) { return o.domaines; }))));
+  fill($("f-fam"), "Toutes les familles", uniq(opps.map(function (o) { return o.famille; })));
+  fill($("f-vit"), "Toutes les vitesses", uniq(opps.map(function (o) { return o.vitesse; })));
+  fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "écartée"]);
+
+  var FIELDS = {q: "f-q", type: "f-type", dom: "f-dom", fam: "f-fam", vit: "f-vit", etat: "f-etat", score: "f-score", sort: "f-sort"};
+  var DEFAULTS = {q: "", type: "", dom: "", fam: "", vit: "", etat: "ouverte", score: "0", sort: "score"};
+
+  function readState() {
+    var s = {};
+    Object.keys(FIELDS).forEach(function (k) { s[k] = $(FIELDS[k]).value; });
+    return s;
+  }
+  function writeState(s) {
+    Object.keys(FIELDS).forEach(function (k) {
+      var v = s[k] !== undefined ? s[k] : DEFAULTS[k];
+      var node = $(FIELDS[k]);
+      if (node.tagName === "SELECT" && !Array.from(node.options).some(function (o) { return o.value === v; })) v = DEFAULTS[k];
+      node.value = v;
+    });
+  }
+  function saveHash() {
+    var s = readState(), parts = [];
+    Object.keys(s).forEach(function (k) { if (s[k] !== DEFAULTS[k]) parts.push(k + "=" + encodeURIComponent(s[k])); });
+    var tab = document.querySelector('nav.tabs [aria-selected="true"]').dataset.tab;
+    if (tab !== "list") parts.push("tab=" + tab);
+    history.replaceState(null, "", parts.length ? "#" + parts.join("&") : location.pathname);
+  }
+  function loadHash() {
+    var s = {}, tab = "list";
+    location.hash.replace(/^#/, "").split("&").forEach(function (p) {
+      if (!p) return;
+      var i = p.indexOf("="), k = p.slice(0, i), v = decodeURIComponent(p.slice(i + 1));
+      if (k === "tab") tab = v; else s[k] = v;
+    });
+    writeState(s);
+    return tab;
+  }
+
+  function filtered() {
+    var s = readState(), q = s.q.trim().toLowerCase(), min = +s.score;
+    var out = opps.filter(function (o) {
+      if (s.type === "@skill" ? SKILL.indexOf(o.type) < 0 : (s.type && o.type !== s.type)) return false;
+      if (s.dom && o.domaines.indexOf(s.dom) < 0) return false;
+      if (s.fam && o.famille !== s.fam) return false;
+      if (s.vit && o.vitesse !== s.vit) return false;
+      if (s.etat && o.etat !== s.etat) return false;
+      if (o.score < min) return false;
+      if (q && (o.titre + " " + o.organisation + " " + o.extrait + " " + o.source).toLowerCase().indexOf(q) < 0) return false;
+      return true;
+    });
+    var byScore = function (a, b) { return b.score - a.score; };
+    if (s.sort === "limite") {
+      out.sort(function (a, b) {
+        if (!a.date_limite !== !b.date_limite) return a.date_limite ? -1 : 1;
+        return (a.date_limite || "").localeCompare(b.date_limite || "") || byScore(a, b);
+      });
+    } else if (s.sort === "recent") {
+      out.sort(function (a, b) { return b.detection.localeCompare(a.detection) || byScore(a, b); });
+    } else {
+      out.sort(function (a, b) { return byScore(a, b) || (a.date_limite || "9999").localeCompare(b.date_limite || "9999"); });
+    }
+    return out;
+  }
+
+  function card(o) {
+    var cls = o.score >= 70 ? "s-high" : o.score >= 40 ? "s-mid" : "s-low";
+    var title = o.url ? el("a", {href: o.url, target: "_blank", rel: "noopener noreferrer", text: o.titre}) : document.createTextNode(o.titre);
+    var meta = [o.organisation, o.type, o.cout !== "inconnu" ? o.cout : "", "vu le " + fmtDate(o.detection)].filter(Boolean).join(" · ");
+    var tags = el("div", {class: "tags"});
+    var left = daysLeft(o.date_limite);
+    if (o.date_limite) {
+      var t = "limite " + fmtDate(o.date_limite) + (left >= 0 ? " (dans " + left + " j)" : "");
+      tags.appendChild(el("span", {class: "tag" + (left !== null && left >= 0 && left <= 7 ? " urgent" : ""), text: t}));
+    }
+    if (SKILL.indexOf(o.type) >= 0) tags.appendChild(el("span", {class: "tag skill", text: "compétences"}));
+    o.domaines.forEach(function (d) { tags.appendChild(el("span", {class: "tag", text: d})); });
+    tags.appendChild(el("span", {class: "tag", text: "éligibilité : " + o.eligibilite}));
+    if (o.etat !== "ouverte") tags.appendChild(el("span", {class: "tag bad", text: o.etat}));
+    o.drapeaux.forEach(function (f) { tags.appendChild(el("span", {class: "tag bad", text: f})); });
+    var det = el("details", {}, [
+      el("summary", {text: "Détails"}),
+      el("p", {text: "Pourquoi ce score : " + (o.raison || "non calculé")}),
+      o.extrait ? el("p", {text: o.extrait}) : null,
+      el("p", {text: "Source : " + o.source + (o.famille ? " (" + o.famille + ")" : "") + " · réf. " + o.id})
+    ]);
+    return el("article", {class: "card" + (o.etat === "ouverte" ? "" : " dim")}, [
+      el("div", {class: "score " + cls, title: "score sur 100", text: String(o.score)}),
+      el("div", {}, [el("h3", {}, [title]), el("div", {class: "meta", text: meta}), tags, det])
+    ]);
+  }
+
+  function renderList(items) {
+    var list = $("list");
+    list.innerHTML = "";
+    items.slice(0, shown).forEach(function (o) { list.appendChild(card(o)); });
+    if (!items.length) list.appendChild(el("p", {class: "empty", text: "Aucune fiche ne correspond à ces filtres."}));
+    $("more").hidden = items.length <= shown;
+  }
+
+  function renderCalendar(items) {
+    var box = $("calendar");
+    box.innerHTML = "";
+    var upcoming = items.filter(function (o) { var d = daysLeft(o.date_limite); return d !== null && d >= 0; })
+      .sort(function (a, b) { return a.date_limite.localeCompare(b.date_limite) || b.score - a.score; });
+    if (!upcoming.length) {
+      box.appendChild(el("p", {class: "empty", text: "Aucune date limite à venir parmi les fiches filtrées."}));
+      return;
+    }
+    var current = null, group = null;
+    upcoming.forEach(function (o) {
+      var month = o.date_limite.slice(0, 7);
+      if (month !== current) {
+        current = month;
+        var label = new Date(month + "-01T00:00:00Z").toLocaleDateString("fr-FR", {month: "long", year: "numeric", timeZone: "UTC"});
+        group = el("div", {class: "month"}, [el("h2", {text: label})]);
+        box.appendChild(group);
+      }
+      var d = daysLeft(o.date_limite);
+      var link = o.url ? el("a", {href: o.url, target: "_blank", rel: "noopener noreferrer", text: o.titre}) : el("span", {text: o.titre});
+      group.appendChild(el("div", {class: "cal-row"}, [
+        el("span", {class: "d", text: fmtDate(o.date_limite)}),
+        el("span", {class: "left" + (d <= 7 ? " soon" : ""), text: d === 0 ? "aujourd'hui" : "dans " + d + " j"}),
+        el("span", {}, [link, el("span", {class: "meta", text: " · " + [o.organisation, o.type, "score " + o.score].filter(Boolean).join(" · ")})])
+      ]));
+    });
+  }
+
+  function renderSources() {
+    var onlyProblems = $("src-problems").getAttribute("aria-pressed") === "true";
+    var rank = {"cassée": 0, "en difficulté": 1, "pas encore vérifiée": 2, "ok": 3};
+    var rows = DATA.sources.filter(function (s) { return !onlyProblems || s.sante !== "ok"; })
+      .sort(function (a, b) { return rank[a.sante] - rank[b.sante] || b.echecs - a.echecs || a.id.localeCompare(b.id); });
+    var body = $("sources");
+    body.innerHTML = "";
+    rows.forEach(function (s) {
+      var cls = {"ok": "h-ok", "en difficulté": "h-warn", "cassée": "h-bad", "pas encore vérifiée": "h-none"}[s.sante];
+      var name = s.url ? el("a", {href: s.url, target: "_blank", rel: "noopener noreferrer", text: s.organisation}) : el("span", {text: s.organisation});
+      var state = s.sante + (s.echecs ? " (" + s.echecs + " échec" + (s.echecs > 1 ? "s" : "") + ")" : "");
+      body.appendChild(el("tr", {}, [
+        el("td", {}, [name, el("div", {class: "meta", text: s.id})]),
+        el("td", {text: s.famille}), el("td", {text: s.methode}), el("td", {text: s.vitesse}),
+        el("td", {text: s.verifie_le ? s.verifie_le.replace("T", " ") : "—"}),
+        el("td", {}, [el("span", {class: cls, text: state}), s.statut && s.sante !== "ok" ? el("div", {class: "meta", text: s.statut}) : null])
+      ]));
+    });
+    $("src-count").textContent = rows.length + " source" + (rows.length > 1 ? "s" : "") + " affichée" + (rows.length > 1 ? "s" : "");
+  }
+
+  function update(resetPaging) {
+    if (resetPaging) shown = PAGE;
+    var items = filtered();
+    $("count").textContent = items.length + " fiche" + (items.length > 1 ? "s" : "") + " sur " + opps.length;
+    $("f-score-v").textContent = $("f-score").value;
+    $("preset-skill").setAttribute("aria-pressed", String($("f-type").value === "@skill"));
+    renderList(items);
+    renderCalendar(items);
+    saveHash();
+  }
+
+  function selectTab(name) {
+    document.querySelectorAll("nav.tabs button").forEach(function (b) {
+      b.setAttribute("aria-selected", String(b.dataset.tab === name));
+    });
+    ["list", "calendar", "sources"].forEach(function (t) { $("tab-" + t).hidden = t !== name; });
+    $("filters-box").hidden = name === "sources";
+    $("sort-box").hidden = name === "calendar";
+    saveHash();
+  }
+
+  Object.keys(FIELDS).forEach(function (k) {
+    $(FIELDS[k]).addEventListener(k === "q" || k === "score" ? "input" : "change", function () { update(true); });
+  });
+  $("more").addEventListener("click", function () { shown += PAGE; update(false); });
+  $("preset-skill").addEventListener("click", function () {
+    $("f-type").value = $("f-type").value === "@skill" ? "" : "@skill";
+    update(true);
+  });
+  $("reset").addEventListener("click", function () { writeState({etat: ""}); update(true); });
+  $("src-problems").addEventListener("click", function () {
+    var b = $("src-problems");
+    b.setAttribute("aria-pressed", String(b.getAttribute("aria-pressed") !== "true"));
+    renderSources();
+  });
+  document.querySelectorAll("nav.tabs button").forEach(function (b) {
+    b.addEventListener("click", function () { selectTab(b.dataset.tab); });
+  });
+
+  if (window.matchMedia("(max-width: 560px)").matches) $("filters-toggle").open = false;
+  var tab = loadHash();
+  renderSources();
+  update(true);
+  selectTab(["list", "calendar", "sources"].indexOf(tab) >= 0 ? tab : "list");
+})();
+</script>
+</body>
+</html>

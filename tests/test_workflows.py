@@ -1,5 +1,6 @@
 """N2 : vérifications statiques des workflows GitHub Actions."""
 
+import json
 from pathlib import Path
 
 import yaml
@@ -40,8 +41,10 @@ def test_single_run_at_a_time_shared_group():
 
 
 def test_runs_have_a_timeout():
-    for name in ("crawl.yml", "daily.yml", "ci.yml"):
+    for name in ("crawl.yml", "daily.yml", "ci.yml", "pages.yml"):
         for job in load(name)["jobs"].values():
+            if "uses" in job:  # appel d'un autre workflow : sa durée est limitée là-bas
+                continue
             assert job["timeout-minutes"] <= 20
 
 
@@ -86,3 +89,21 @@ def test_crawl_chain_starts_daily_when_github_schedule_is_silent():
     assert "gh workflow run daily.yml" in step["run"]
     assert "0631" in step["run"]  # pas avant l'heure prévue du résumé
     assert relaunch["permissions"]["actions"] == "write"
+
+
+def test_dashboard_published_after_each_run():
+    for name, job in (("crawl.yml", "crawl"), ("daily.yml", "daily")):
+        pages = load(name)["jobs"]["pages"]
+        assert pages["uses"] == "./.github/workflows/pages.yml" and pages["needs"] == job
+        assert pages["permissions"]["pages"] == "write"
+
+
+def test_pages_workflow_never_breaks_the_crawl():
+    data = load("pages.yml")
+    publish = data["jobs"]["publish"]
+    assert publish["continue-on-error"] is True
+    assert any("crawler.main dashboard" in s.get("run", "") for s in publish["steps"])
+    # Pas de secret : la page est publique.
+    assert "secrets" not in json.dumps(data)
+    # La page de test (docs/) est republiée dès qu'elle change sur main.
+    assert data["on"]["push"]["paths"] == ["docs/**"]

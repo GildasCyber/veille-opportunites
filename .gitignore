@@ -16,3 +16,4 @@ secrets/
 # Bases de test locales (data/veille.db, elle, est commitée par les workflows)
 *.db-journal
 data/local*.db
+site/

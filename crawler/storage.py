@@ -236,6 +236,16 @@ class Storage:
         ).fetchall()
         return [(r[0], r[1], r[2] or "") for r in rows]
 
+    def source_health(self) -> list[dict[str, object]]:
+        """Sources actives avec leur dernière vérification (tableau de bord, F13)."""
+        rows = self.conn.execute(
+            "SELECT r.id, r.organisation, r.famille, r.methode, r.vitesse, r.priorite, r.url,"
+            " s.verifie_le, s.statut, COALESCE(s.echecs_consecutifs, 0) AS echecs"
+            " FROM sources r LEFT JOIN snapshots s ON s.source_id = r.id"
+            " WHERE r.actif = 1 ORDER BY r.id"
+        ).fetchall()
+        return [dict(r) for r in rows]
+
     # --- Alertes (F10) ---------------------------------------------------------
 
     def record_alert(self, source_id: str, channel: str, level: str, sent_at: str,

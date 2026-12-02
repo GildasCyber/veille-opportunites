@@ -12,6 +12,7 @@ dependencies = [
     "pydantic>=2.7",
     "pyyaml>=6.0",
     "rapidfuzz>=3.0",
+    "jinja2>=3.1",
 ]
 
 [project.optional-dependencies]
@@ -27,6 +28,9 @@ build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
 include = ["crawler*"]
+
+[tool.setuptools.package-data]
+"crawler.dashboard" = ["templates/*.html"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

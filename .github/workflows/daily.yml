@@ -85,3 +85,13 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+
+  pages:
+    # Regénère et publie le tableau de bord avec la base de ce run.
+    needs: daily
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml

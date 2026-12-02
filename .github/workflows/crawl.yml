@@ -61,6 +61,16 @@ jobs:
           path: data/veille.db
           key: veille-db-${{ github.run_id }}-${{ github.run_attempt }}
 
+  pages:
+    # Regénère et publie le tableau de bord avec la base de ce run.
+    needs: crawl
+    if: ${{ !cancelled() }}
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    uses: ./.github/workflows/pages.yml
+
   relaunch:
     needs: crawl
     # Relance même si le crawl a échoué, mais pas si le run a été annulé à la main.

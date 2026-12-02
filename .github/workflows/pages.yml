@@ -1,0 +1,59 @@
+# Tableau de bord (section 6) : page statique regénérée et publiée sur GitHub Pages.
+#
+# Appelé par crawl.yml et daily.yml après chaque run, et lancé aussi quand docs/ change
+# sur main (la page de test du critère v0 doit être en ligne en quelques minutes).
+#
+# Prérequis, une seule fois : Settings → Pages → Build and deployment → Source :
+# « GitHub Actions ». Tant que ce n'est pas fait, la publication échoue sans faire
+# échouer le crawl (continue-on-error).
+name: pages
+
+on:
+  workflow_call:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths: ["docs/**"]
+
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+
+# Une seule publication à la fois ; une plus récente remplace celle en attente.
+concurrency:
+  group: pages
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    continue-on-error: true
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: pyproject.toml
+      - run: pip install .
+
+      - name: Restaurer la dernière base (lecture seule)
+        uses: actions/cache/restore@v4
+        with:
+          path: data/veille.db
+          key: veille-db-pages-${{ github.run_id }}
+          restore-keys: veille-db-
+
+      - name: Générer la page
+        run: python -m crawler.main dashboard --out site --static docs
+
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: site
+      - id: deploy
+        uses: actions/deploy-pages@v4
