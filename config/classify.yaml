@@ -31,19 +31,30 @@ types:
 
 # Domaines (section 4) : une fiche peut en avoir plusieurs.
 domaines:
-  cyber: [cyber, cybersécurité, cybersecurity, security, sécurité informatique, soc, pentest,
-          pentester, ctf, infosec, forensic, forensique, malware, vulnerability, vulnérabilité,
-          red team, blue team, bug bounty, appsec, devsecops, iam, grc, siem]
+  # Pas de mot seul trop large : « security » (human security, food security), « network »
+  # (networking = rencontres), « infrastructure » (routes, énergie) donnaient de faux domaines.
+  cyber: [cyber, cybersécurité, cybersecurity, cyber security, information security,
+          it security, computer security, network security, cloud security, application security,
+          security engineer, security analyst, security operations, security researcher,
+          sécurité informatique, sécurité des systèmes, sécurité numérique, sécurité des réseaux,
+          soc analyst, pentest, pentester, penetration testing, ctf, capture the flag, infosec,
+          forensic, forensique, malware, vulnerability, vulnérabilité, red team, blue team,
+          bug bounty, appsec, devsecops, siem, ethical hacking, hacking éthique, cispa]
   ia: [ia, ai, artificial intelligence, intelligence artificielle, machine learning, deep learning,
        ml, llm, data science, nlp, computer vision, vision par ordinateur, mlops, genai,
-       générative, generative, neural, réseaux de neurones]
-  reseaux: [network, networking, réseau, réseaux, ccna, cisco, netacad, telecom, télécom,
-            télécommunications, routing, routage, 5g, internet governance, gouvernance de l'internet,
-            icann, isoc, ipv6, sdn]
-  cloud: [cloud, aws, azure, gcp, google cloud, datacenter, data center, centre de données,
-          devops, kubernetes, docker, sre, site reliability, infrastructure, oracle cloud,
-          huawei cloud]
+       ia générative, generative ai, neural network, neural networks, réseaux de neurones]
+  reseaux: [computer network, computer networks, computer networking, network engineering,
+            network engineer, network administration, network administrator, networking academy,
+            réseaux informatiques, réseau informatique, administration réseau, réseaux et télécoms,
+            ccna, ccnp, cisco, netacad, telecom, telecoms, telecommunications, télécom, télécoms,
+            télécommunications, routing, routage, 5g, internet governance,
+            gouvernance de l'internet, icann, isoc, itu, ipv6, sdn]
+  cloud: [cloud, cloud computing, aws, azure, gcp, google cloud, datacenter, data center,
+          centre de données, devops, kubernetes, docker, sre, site reliability,
+          cloud infrastructure, it infrastructure, oracle cloud, huawei cloud]
   # Si aucun des quatre domaines n'est trouvé : « informatique » pour ces mots, sinon « autre ».
+  # (« it » seul retiré : c'est aussi le pronom anglais, présent dans presque tout texte.)
   informatique: [informatique, computer science, software, logiciel, développeur, developer,
-                 programming, programmation, it, tech, technology, technologie, digital, numérique,
-                 data, open source, code, coding]
+                 programming, programmation, information technology, ict, tic, it support,
+                 tech, technology, technologie, digital, numérique, data, open source, code, coding,
+                 computer, ordinateur, engineering, ingénierie, ingénieur, stem]

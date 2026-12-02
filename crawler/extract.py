@@ -216,23 +216,41 @@ _PEOPLE = (r"(?:(?:young|early[- ]career|female|women|youth|black)\s+)?(?:citize
            r"graduates?|students?|youths?|residents?|applicants?|women|girls|startups?|"
            r"entrepreneurs?|innovators?|researchers?|developers?|professionals?|"
            r"jeunes|diplômés|étudiants|ressortissants|citoyens)")
-RE_NATIONALITIES = {
-    country: re.compile(
-        rf"\b(?:{nat})\s+{_PEOPLE}\b|"
-        rf"\b(?:for|to|only|exclusively|réservée? aux|ouverte? aux)\s+(?:young\s+|jeunes\s+)?"
-        rf"(?:{nat})\b(?=\s*(?:$|[.,;:!)]|(?:and|or|et|ou)\b))",
-        re.IGNORECASE)
+_FOR = r"(?:for|to|only|exclusively|réservée?s? aux|ouverte?s? aux|destinée?s? aux)"
+# Forme explicite : « for young Nigerians », « for South African graduates », « réservé aux
+# Sénégalais ». Elle l'emporte sur une région large venue d'un nom (« Airtel Africa »).
+RE_NAT_EXPLICIT = {
+    country: re.compile(rf"\b{_FOR}\s+(?:young\s+|jeunes\s+)?(?:{nat})\b"
+                        rf"(?=\s+{_PEOPLE}\b|\s*(?:$|[.,;:!)(]|(?:and|or|et|ou)\b))",
+                        re.IGNORECASE)
+    for country, nat in NATIONALITIES.items()
+}
+# Forme simple : « Nigerian students ». Ignorée si une région large est aussi citée.
+RE_NAT_PEOPLE = {
+    country: re.compile(rf"\b(?:{nat})\s+{_PEOPLE}\b", re.IGNORECASE)
     for country, nat in NATIONALITIES.items()
 }
 NATIONALS_ONLY = "Réservé aux ressortissants"
-# Une région large trouvée en plus (« Africans, including Nigerians ») : pas de restriction.
+# Une région large trouvée en plus (« Africans, including Nigerian students ») : la forme
+# simple n'est pas une restriction.
 OPEN_REGIONS = {"Burkina Faso", "Afrique de l'Ouest", "Afrique", "Pays en développement",
                 "Monde"}
 
 
-def nationality_restrictions(text: str) -> list[str]:
-    """Pays dont seuls les ressortissants peuvent postuler, d'après le texte."""
-    return [country for country, regex in RE_NATIONALITIES.items() if regex.search(text)]
+def nationality_restrictions(text: str, regions: list[str]) -> list[str]:
+    """Pays dont seuls les ressortissants peuvent postuler, d'après le texte.
+
+    Le Burkina cité aussi (« Nigerians and Burkinabè ») : aucune restriction pour nous.
+    """
+    if "Burkina Faso" in regions:
+        return []
+    explicit = [c for c, regex in RE_NAT_EXPLICIT.items() if regex.search(text)]
+    if explicit:
+        return explicit
+    if OPEN_REGIONS.intersection(regions):
+        return []
+    return [c for c, regex in RE_NAT_PEOPLE.items() if regex.search(text)]
+
 
 RE_REMOTE = re.compile(r"\bremote\b|à distance|télétravail|work from (?:home|anywhere)|"
                        r"(?:fully|100\s?%) online|online (?:program|course|bootcamp|event)|"
@@ -253,9 +271,9 @@ DEGREES = [
 def extract_eligibility(text: str) -> Eligibility:
     regions = [name for name, regex in RE_REGIONS.items() if regex.search(text)]
     excluded = [name for name, regex in RE_EXCLUSIONS.items() if regex.search(text)]
-    countries = nationality_restrictions(text)
-    if countries and not OPEN_REGIONS.intersection(regions):
+    if countries := nationality_restrictions(text, regions):
         excluded.append(f"{NATIONALS_ONLY} : {', '.join(countries)}")
+        regions = []  # « Afrique » venait d'un nom (« Airtel Africa »), pas des conditions
     remote: bool | None = None
     if RE_REMOTE.search(text):
         remote = True

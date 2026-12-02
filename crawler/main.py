@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from crawler import __version__, config
+from crawler.classify import Rules
 from crawler.collectors.keyword import keyword_sources
 from crawler.dashboard.build import build_site
 from crawler.http import HttpSettings, PoliteClient
@@ -87,7 +88,7 @@ def cmd_dashboard(args: argparse.Namespace) -> int:
     with Storage(db_path) as db:
         index = build_site(db, Path(args.out), datetime.now(UTC),
                            Path(args.static) if args.static else None,
-                           settings.get("score") or {})
+                           settings.get("score") or {}, Rules.load())
     log.info("Tableau de bord écrit dans %s", index)
     return 0
 

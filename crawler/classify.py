@@ -29,9 +29,11 @@ def fold(text: str) -> str:
 
 
 def _pattern(words: list[str]) -> re.Pattern[str]:
-    """Un mot doit commencer et finir sur une frontière de mot (« ia » ≠ « nigeria »)."""
+    """Un mot doit commencer et finir sur une frontière de mot (« ia » ≠ « nigeria »).
+
+    Un numéro collé à la fin est accepté (« ICANN89 », « CTF2027 »)."""
     alternatives = sorted({re.escape(fold(w)) for w in words if w}, key=len, reverse=True)
-    return re.compile(rf"(?<![a-z0-9])(?:{'|'.join(alternatives)})(?![a-z0-9])")
+    return re.compile(rf"(?<![a-z0-9])(?:{'|'.join(alternatives)})(?![a-z])")
 
 
 @dataclass
@@ -93,6 +95,17 @@ def classify(opp: Opportunity, source: Source, rules: Rules) -> Opportunity:
         "type": classify_type(opp.titre, text, source, rules),
         "famille": source.famille,
         "vitesse": source.vitesse,
-        # Le domaine de la source compte aussi (ex. l'organisation ISOC = réseaux).
-        "domaines": classify_domains(f"{text}\n{source.organisation}\n{source.notes}", rules),
+        "domaines": classify_domains(domain_text(text, source), rules),
     })
+
+
+def domain_text(text: str, source: Source) -> str:
+    """Texte lu pour trouver les domaines.
+
+    Le domaine d'une source spécialisée compte aussi (ex. l'organisation ISOC = réseaux).
+    Pas celui d'une recherche par mots-clés ni d'un site généraliste (relais) : un article
+    trouvé en cherchant « cybersecurity » n'est pas forcément de la cybersécurité.
+    """
+    if source.methode == "motcle" or ALL_TYPES in source.types:
+        return text
+    return f"{text}\n{source.organisation}\n{source.notes}"

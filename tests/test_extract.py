@@ -122,3 +122,13 @@ def test_keyword_source_organisation_is_the_site_found():
     item = Item("Cyber bootcamp", "https://www.opportunitiesforafricans.com/cyber/")
     opp = extract(candidates_from_items(src, [item])[0], NOW)
     assert opp.organisation == "opportunitiesforafricans.com"
+
+
+def test_explicit_nationality_beats_africa_in_a_name():
+    """« Airtel Africa » est un nom : « for young Nigerians » décide."""
+    from crawler.extract import extract_eligibility
+
+    e = extract_eligibility("Airtel Africa Foundation Tech Fellowship Undergraduate "
+                            "Scholarship for young Nigerians. (Fully Funded)")
+    assert e.regions == [] and e.exclus == ["Réservé aux ressortissants : Nigeria"]
+    assert extract_eligibility("Bootcamp for Nigerians and Burkinabè").exclus == []

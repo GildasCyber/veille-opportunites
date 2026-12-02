@@ -63,6 +63,20 @@ RE_GUARANTEED = re.compile(
     r"sélection garantie|emploi garanti|succès garanti",
     re.IGNORECASE)
 RE_YEAR = re.compile(r"\b(20\d\d)\b")
+RE_ACADEMIC_YEAR = re.compile(r"\b(20\d\d)\s*[/–-]\s*(20\d\d)\b")
+ACADEMIC_START_MONTH = 9  # rentrée de septembre
+
+
+def academic_year_started(title: str, today: date) -> str:
+    """« 2026/2027 » dans le titre et rentrée de septembre 2026 passée : les candidatures
+    pour cette année sont presque toujours closes. Renvoie « 2026/2027 », sinon « »."""
+    for m in RE_ACADEMIC_YEAR.finditer(title):
+        first, second = int(m.group(1)), int(m.group(2))
+        if second == first + 1 and today >= date(first, ACADEMIC_START_MONTH, 1):
+            later = [y for y in map(int, RE_YEAR.findall(title)) if y > second]
+            if not later:
+                return f"{first}/{second}"
+    return ""
 RE_EXPERIENCE = re.compile(
     r"\b(?:[2-9]|1\d)\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs?|ans|années)\b(?:\s+of)?[^.\n]{0,40}"
     r"(?:experience|expérience)|\bsenior\b|\bstaff\b|\bprincipal\b|\blead\b|"
@@ -176,6 +190,9 @@ def scam_and_expiry_flags(opp: Opportunity, today: date, known_domains: Iterable
         years = [int(y) for y in RE_YEAR.findall(opp.titre)]
         if years and max(years) < today.year:
             flags.append(f"{EXPIRED} : édition {max(years)} republiée")
+        elif not opp.date_limite and (started := academic_year_started(opp.titre, today)):
+            flags.append(f"{EXPIRED} : année universitaire {started} déjà commencée, "
+                         "sans date limite")
         elif (stale_after_days and not opp.date_limite
               and (published := published_date(opp.extrait))
               and (age := (today - published).days) > stale_after_days):

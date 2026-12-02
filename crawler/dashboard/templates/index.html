@@ -389,7 +389,9 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   $("stat-soon").textContent = open.filter(function (o) { var d = daysLeft(o.date_limite); return d !== null && d >= 0 && d <= 7; }).length;
 
   fill($("f-type"), "Tous les types", DATA.types, [["@skill", "Monter en compétences"]]);
-  fill($("f-dom"), "Tous les domaines", uniq([].concat.apply([], opps.map(function (o) { return o.domaines; }))));
+  // Par défaut, les fiches hors informatique (domaine « autre » seul) sont masquées.
+  fill($("f-dom"), "Tous les domaines", uniq([].concat.apply([], opps.map(function (o) { return o.domaines; }))),
+       [["mine", "Mes domaines (sans « autre »)"]]);
   fill($("f-fam"), "Toutes les familles", uniq(opps.map(function (o) { return o.famille; })));
   fill($("f-vit"), "Toutes les vitesses", uniq(opps.map(function (o) { return o.vitesse; })));
   fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "non éligible", "écartée"]);
@@ -410,7 +412,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
 
   // --- Filtres gardés dans l'adresse de la page ---------------------------------------
   var FIELDS = {q: "f-q", type: "f-type", dom: "f-dom", fam: "f-fam", vit: "f-vit", etat: "f-etat", score: "f-score", sort: "f-sort"};
-  var DEFAULTS = {q: "", type: "", dom: "", fam: "", vit: "", etat: "ouverte", score: "0", sort: "score"};
+  var DEFAULTS = {q: "", type: "", dom: "mine", fam: "", vit: "", etat: "ouverte", score: "0", sort: "score"};
 
   function readState() {
     var s = {};
@@ -447,7 +449,8 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     var s = readState(), q = s.q.trim().toLowerCase(), min = +s.score;
     var out = opps.filter(function (o) {
       if (s.type === "@skill" ? SKILL.indexOf(o.type) < 0 : (s.type && o.type !== s.type)) return false;
-      if (s.dom && o.domaines.indexOf(s.dom) < 0) return false;
+      if (s.dom === "mine") { if (o.domaines.length === 1 && o.domaines[0] === "autre") return false; }
+      else if (s.dom && o.domaines.indexOf(s.dom) < 0) return false;
       if (s.fam && o.famille !== s.fam) return false;
       if (s.vit && o.vitesse !== s.vit) return false;
       if (s.etat && o.etat !== s.etat) return false;
