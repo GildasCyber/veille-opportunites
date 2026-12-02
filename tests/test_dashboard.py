@@ -108,3 +108,19 @@ def test_rescored_with_current_settings():
         data = collect(db, NOW, {"type_bonus": {"Emploi": -15}, "experience_penalty": 30})
     senior = next(o for o in data["opportunities"] if o["titre"].startswith("Senior"))
     assert senior["score"] < 70 and "expérience exigée" in senior["raison"]
+
+
+def test_details_carry_everything_needed_to_understand_without_the_link():
+    from crawler.dashboard.build import clean_text, score_parts
+
+    parts = score_parts("éligibilité 40 (Afrique) · domaine 25 (cyber)"
+                        " · profil +15 (Bourse d'études)"
+                        " · expérience exigée -30 (Senior)")
+    assert parts[0] == {"critere": "éligibilité", "points": 40, "pourquoi": "Afrique"}
+    assert [p["points"] for p in parts] == [40, 25, 15, -30]
+    assert clean_text("Ligne  1\n\n  ligne   2 ") == "Ligne 1\nligne 2"
+    assert clean_text("mot " * 1000).endswith("…")
+    with Storage(":memory:") as db:
+        fill(db)
+        row = next(o for o in collect(db, NOW)["opportunities"] if o["titre"] == "Offre bourse")
+    assert row["elig"]["regions"] == ["Afrique"] and row["source_url"] == "https://ex.org/page"

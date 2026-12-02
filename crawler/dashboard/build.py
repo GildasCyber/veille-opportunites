@@ -11,6 +11,7 @@ seulement si une fiche est ouverte, expirée ou écartée.
 from __future__ import annotations
 
 import json
+import re
 import shutil
 from datetime import date, datetime
 from pathlib import Path
@@ -24,7 +25,8 @@ from crawler.storage import Storage
 from crawler.urls import registered_domain
 
 TEMPLATES = Path(__file__).parent / "templates"
-EXCERPT_MAX = 400
+EXCERPT_MAX = 3000  # texte complet dans « Détails » : moins besoin d'ouvrir le lien
+RE_SCORE_PART = re.compile(r"^(.+?) ([+-]?\d+) \((.*)\)$")
 
 # Ordre d'affichage des types : la montée en compétences d'abord.
 SKILL_TYPES = ["Formation / bootcamp", "Certification", "Bourse d'études",
@@ -60,10 +62,28 @@ def safe_url(url: str) -> str:
     return url if url.startswith(("https://", "http://")) else ""
 
 
-def opportunity_row(opp: Opportunity, today: date, source_names: dict[str, str]) -> dict:
-    excerpt = " ".join(opp.extrait.split())
-    if len(excerpt) > EXCERPT_MAX:
-        excerpt = excerpt[:EXCERPT_MAX].rsplit(" ", 1)[0] + "…"
+def score_parts(reason: str) -> list[dict[str, Any]]:
+    """« éligibilité 40 (Afrique) · domaine 25 (cyber) » → lignes du détail du score."""
+    parts = []
+    for chunk in reason.split(" · "):
+        if m := RE_SCORE_PART.match(chunk.strip()):
+            parts.append({"critere": m.group(1), "points": int(m.group(2)), "pourquoi": m.group(3)})
+    return parts
+
+
+def clean_text(text: str, limit: int = EXCERPT_MAX) -> str:
+    """Espaces normalisés, paragraphes gardés, longueur limitée."""
+    lines = [" ".join(line.split()) for line in text.splitlines()]
+    out = "\n".join(line for line in lines if line)
+    if len(out) > limit:
+        out = out[:limit].rsplit(" ", 1)[0] + "…"
+    return out
+
+
+def opportunity_row(opp: Opportunity, today: date,
+                    sources: dict[str, dict[str, Any]] | None = None) -> dict:
+    src = (sources or {}).get(opp.source_id, {})
+    e = opp.eligibilite
     return {
         "id": opp.short_id,
         "titre": opp.titre,
@@ -78,13 +98,19 @@ def opportunity_row(opp: Opportunity, today: date, source_names: dict[str, str])
         "date_limite": opp.date_limite.isoformat() if opp.date_limite else "",
         "debut": opp.debut.isoformat() if opp.debut else "",
         "url": safe_url(opp.url),
-        "source": source_names.get(opp.source_id, opp.source_id),
+        "source": src.get("organisation", opp.source_id),
+        "source_url": src.get("url", ""),
+        "langue": opp.langue,
+        "elig": {"regions": e.regions, "exclus": e.exclus, "a_distance": e.a_distance,
+                 "age_max": e.age_max, "diplome": e.diplome},
         "detection": opp.premiere_detection[:10],
+        "vu_le": opp.vu_le[:10],
         "score": opp.score,
         "raison": opp.raison,
+        "score_parts": score_parts(opp.raison),
         "drapeaux": opp.drapeaux,
         "etat": state_of(opp, today),
-        "extrait": excerpt,
+        "extrait": clean_text(opp.extrait),
     }
 
 
@@ -112,12 +138,12 @@ def collect(db: Storage, now: datetime,
     actuels : un changement de `settings.yaml` se voit tout de suite sur la page."""
     today = now.date()
     health = [health_row(r) for r in db.source_health()]
-    names = {h["id"]: h["organisation"] for h in health}
+    by_id = {h["id"]: h for h in health}
     known = {registered_domain(h["url"]) for h in health if h["url"]}
     fiches = db.list_opportunities()
     if score_cfg is not None:
         fiches = [apply_score(o, today, known, score_cfg) for o in fiches]
-    opps = [opportunity_row(o, today, names) for o in fiches]
+    opps = [opportunity_row(o, today, by_id) for o in fiches]
     opps.sort(key=lambda o: (-o["score"], o["date_limite"] or "9999"))
     present = {o["type"] for o in opps}
     types = [t for t in SKILL_TYPES if t in present] + sorted(present - set(SKILL_TYPES))

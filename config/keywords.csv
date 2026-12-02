@@ -26,3 +26,24 @@ k24,UNDP call for applications West Africa,en,Toutes,informatique,gdelt,oui
 k25,DGCOB bourses Burkina,fr,Bourse d'études,informatique,gdelt,oui
 k26,Cisco Networking Academy free course,en,Formation / bootcamp,reseaux,gdelt,oui
 k27,F6S accelerator Africa applications,en,Accélérateur / financement,informatique,gdelt,oui
+k30,"site:linkedin.com ""TechScholarship""",en,Bourse d'études,informatique,google_alerts,oui
+k31,"site:linkedin.com ""AIFellowship"" OR ""AI fellowship"" Africa",en,Fellowship / mentorat,ia,google_alerts,oui
+k32,"site:linkedin.com ""OpportunitiesForAfricans""",en,Toutes,informatique,google_alerts,oui
+k33,"site:linkedin.com ""BourseEtude"" OR ""bourse d'études"" informatique",fr,Bourse d'études,informatique,google_alerts,oui
+k34,"site:linkedin.com ""HackathonAfrica"" OR ""hackathon Africa""",en,Compétition,informatique,google_alerts,oui
+k35,"site:linkedin.com ""GoogleDeveloper"" Africa program",en,Formation / bootcamp,informatique,google_alerts,oui
+k36,"site:linkedin.com ""WomenInTech"" scholarship OR fellowship Africa",en,Toutes,informatique,google_alerts,oui
+k37,"site:linkedin.com ""CyberSecurityScholarship"" OR ""cybersecurity scholarship"" Africa",en,Bourse d'études,cyber,google_alerts,oui
+k38,"site:linkedin.com ""CTF"" Africa 2027",en,Compétition,cyber,google_alerts,oui
+k39,"site:linkedin.com ""fully funded"" masters computer science 2027",en,Bourse d'études,informatique,google_alerts,oui
+k40,"site:linkedin.com ""free bootcamp"" cybersecurity OR cloud Africa",en,Formation / bootcamp,cyber,google_alerts,oui
+k41,"site:linkedin.com ""appel à candidatures"" numérique Afrique",fr,Toutes,informatique,google_alerts,oui
+k42,"site:linkedin.com ""exam voucher"" OR ""free certification"" cloud OR security",en,Certification,cloud,google_alerts,oui
+k43,"site:linkedin.com ""AfricaTech"" internship OR fellowship",en,Stage,informatique,google_alerts,oui
+k44,"site:linkedin.com ""MLHacks"" OR ""Major League Hacking"" fellowship",en,Fellowship / mentorat,informatique,google_alerts,oui
+k45,"site:linkedin.com ""Burkina Faso"" bourse OR formation numérique",fr,Toutes,informatique,google_alerts,oui
+k46,tech scholarship Africa women in tech 2027,en,Bourse d'études,informatique,gdelt,oui
+k47,AI fellowship call for applications Africa,en,Fellowship / mentorat,ia,gdelt,oui
+k48,Google developer program Africa applications open,en,Formation / bootcamp,informatique,gdelt,oui
+k49,hackathon Africa 2027 registration,en,Compétition,informatique,gdelt,oui
+k50,bourse d'études informatique Afrique francophone,fr,Bourse d'études,informatique,gdelt,oui

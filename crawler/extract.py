@@ -21,7 +21,7 @@ from crawler.detect import MONTHS_EN, MONTHS_FR, Change
 from crawler.models import Cost, Eligibility, Opportunity, Source
 from crawler.urls import opportunity_id
 
-EXCERPT_MAX = 1000
+EXCERPT_MAX = 3000  # texte gardé dans la fiche (tableau de bord) ; Telegram en montre moins
 
 
 @dataclass
