@@ -392,7 +392,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   fill($("f-dom"), "Tous les domaines", uniq([].concat.apply([], opps.map(function (o) { return o.domaines; }))));
   fill($("f-fam"), "Toutes les familles", uniq(opps.map(function (o) { return o.famille; })));
   fill($("f-vit"), "Toutes les vitesses", uniq(opps.map(function (o) { return o.vitesse; })));
-  fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "écartée"]);
+  fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "non éligible", "écartée"]);
 
   // Pastilles : raccourcis vers le filtre « type ».
   var chipDefs = [["", "Tout", null], ["@skill", "Monter en compétences", "var(--t-skill)"]].concat(
@@ -472,7 +472,8 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   // --- Détails d'une fiche ------------------------------------------------------------
   function summary(o) {
     // L'essentiel en une phrase simple, sans ouvrir le lien.
-    var s = (o.type !== "Non classé" ? o.type : "Opportunité") + (o.organisation ? " proposée par " + o.organisation : "") + ".";
+    var who = o.relais ? (o.site ? " repérée sur " + o.site : "") : (o.organisation ? " proposée par " + o.organisation : "");
+    var s = (o.type !== "Non classé" ? o.type : "Opportunité") + who + ".";
     var e = o.elig;
     if (e.exclus.length) s += " Attention, restrictions repérées : " + e.exclus.join(", ") + ".";
     else if (e.regions.length) s += " Ouverte à : " + e.regions.join(", ") + ".";
@@ -491,10 +492,13 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     return s;
   }
 
+  // Ligne qui n'est qu'une date de publication (« Fri, 04 Sep 2026 16:38:59 +0000 »).
+  var DATE_LINE = /^((\w{3}, )?\d{1,2} \w{3} \d{4} \d{2}:\d{2}(:\d{2})?( [+-]\d{4}| \w{2,4})?|\d{4}-\d{2}-\d{2}([T ][\d:.+Z-]*)?)$/;
+
   function gist(o) {
     // Les 2 ou 3 premières phrases utiles de l'annonce (sans répéter le titre), ~320 caractères.
     var title = o.titre.toLowerCase().trim();
-    var text = o.extrait.split("\n").filter(function (l) { return l.toLowerCase().trim() !== title && l.length > 25; }).join(" ");
+    var text = o.extrait.split("\n").filter(function (l) { return l.toLowerCase().trim() !== title && l.length > 25 && !DATE_LINE.test(l.trim()); }).join(" ");
     var sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) || (text ? [text] : []);
     var out = "";
     for (var i = 0; i < sentences.length && out.length < 220; i++) out += sentences[i];

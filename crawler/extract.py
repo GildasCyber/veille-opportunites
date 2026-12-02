@@ -15,11 +15,12 @@ from __future__ import annotations
 import re
 from dataclasses import dataclass
 from datetime import date, datetime
+from email.utils import parsedate_to_datetime
 
 from crawler.collectors.base import Item
 from crawler.detect import MONTHS_EN, MONTHS_FR, Change
 from crawler.models import Cost, Eligibility, Opportunity, Source
-from crawler.urls import opportunity_id
+from crawler.urls import opportunity_id, registered_domain
 
 EXCERPT_MAX = 3000  # texte gardé dans la fiche (tableau de bord) ; Telegram en montre moins
 
@@ -169,7 +170,9 @@ def extract_cost(text: str) -> Cost:
 REGIONS = {
     "Burkina Faso": r"burkina|burkinab[eè]",
     "Afrique de l'Ouest": r"west africa|afrique de l'ouest|ecowas|cedeao|uemoa|waemu",
-    "Afrique": r"\bafrica\b|\bafrican|\bafrique\b|africain|sub-saharan|subsaharienne",
+    # « South Africa(n) » désigne un seul pays, pas le continent : exclu de « Afrique ».
+    "Afrique": r"(?<!south )(?<!south-)\b(?:africa\b|african)|(?<!du )\bafrique\b|"
+               r"(?<!sud-)africain|sub-saharan|subsaharienne",
     "EMEA": r"\bemea\b",
     "Pays en développement": r"developing countr|pays en (?:voie de )?développement|"
                              r"low[- ]and middle[- ]income|\blmics?\b|global south",
@@ -194,6 +197,43 @@ EXCLUSIONS = {
 }
 RE_EXCLUSIONS = {name: re.compile(p, re.IGNORECASE) for name, p in EXCLUSIONS.items()}
 
+# Offres réservées aux ressortissants d'un pays (« for young South African graduates »,
+# « Nigerian startups », « réservé aux Sénégalais »). Burkinabè n'y est pas : c'est nous.
+NATIONALITIES = {
+    "Afrique du Sud": r"south[- ]africans?|sud-africains?",
+    "Nigeria": r"nigerians?|nigérians?", "Kenya": r"kenyans?", "Ghana": r"ghanaians?|ghanéens?",
+    "Rwanda": r"rwandans?|rwandais", "Ouganda": r"ugandans?", "Tanzanie": r"tanzanians?",
+    "Zambie": r"zambians?", "Zimbabwe": r"zimbabweans?", "Éthiopie": r"ethiopians?",
+    "Égypte": r"egyptians?|égyptiens?", "Maroc": r"moroccans?|marocains?",
+    "Tunisie": r"tunisians?|tunisiens?", "Algérie": r"algerians?|algériens?",
+    "Cameroun": r"cameroonians?|camerounais", "Côte d'Ivoire": r"ivorians?|ivoiriens?",
+    "Sénégal": r"senegalese|sénégalais", "Mali": r"malians?|maliens?",
+    "Malawi": r"malawians?", "Namibie": r"namibians?", "Inde": r"indians?",
+    "Pakistan": r"pakistanis?", "États-Unis": r"americans?", "Canada": r"canadians?",
+    "Royaume-Uni": r"british", "Australie": r"australians?",
+}
+_PEOPLE = (r"(?:(?:young|early[- ]career|female|women|youth|black)\s+)?(?:citizens?|nationals?|"
+           r"graduates?|students?|youths?|residents?|applicants?|women|girls|startups?|"
+           r"entrepreneurs?|innovators?|researchers?|developers?|professionals?|"
+           r"jeunes|diplômés|étudiants|ressortissants|citoyens)")
+RE_NATIONALITIES = {
+    country: re.compile(
+        rf"\b(?:{nat})\s+{_PEOPLE}\b|"
+        rf"\b(?:for|to|only|exclusively|réservée? aux|ouverte? aux)\s+(?:young\s+|jeunes\s+)?"
+        rf"(?:{nat})\b(?=\s*(?:$|[.,;:!)]|(?:and|or|et|ou)\b))",
+        re.IGNORECASE)
+    for country, nat in NATIONALITIES.items()
+}
+NATIONALS_ONLY = "Réservé aux ressortissants"
+# Une région large trouvée en plus (« Africans, including Nigerians ») : pas de restriction.
+OPEN_REGIONS = {"Burkina Faso", "Afrique de l'Ouest", "Afrique", "Pays en développement",
+                "Monde"}
+
+
+def nationality_restrictions(text: str) -> list[str]:
+    """Pays dont seuls les ressortissants peuvent postuler, d'après le texte."""
+    return [country for country, regex in RE_NATIONALITIES.items() if regex.search(text)]
+
 RE_REMOTE = re.compile(r"\bremote\b|à distance|télétravail|work from (?:home|anywhere)|"
                        r"(?:fully|100\s?%) online|online (?:program|course|bootcamp|event)|"
                        r"(?:formation|cours|programme) en ligne|virtual", re.IGNORECASE)
@@ -213,6 +253,9 @@ DEGREES = [
 def extract_eligibility(text: str) -> Eligibility:
     regions = [name for name, regex in RE_REGIONS.items() if regex.search(text)]
     excluded = [name for name, regex in RE_EXCLUSIONS.items() if regex.search(text)]
+    countries = nationality_restrictions(text)
+    if countries and not OPEN_REGIONS.intersection(regions):
+        excluded.append(f"{NATIONALS_ONLY} : {', '.join(countries)}")
     remote: bool | None = None
     if RE_REMOTE.search(text):
         remote = True
@@ -244,6 +287,47 @@ def required_degree(text: str) -> str | None:
     return None
 
 
+def refresh_eligibility(opp: Opportunity) -> Opportunity:
+    """Fiche enregistrée avant une amélioration des règles : on ajoute les restrictions
+    que les règles actuelles trouvent. Une offre réservée à une nationalité perd les
+    régions larges (« Afrique ») qu'on lui avait données à tort."""
+    rules = extract_eligibility(f"{opp.titre}\n{opp.extrait}")
+    new = [x for x in rules.exclus if x not in opp.eligibilite.exclus]
+    if not new:
+        return opp
+    regions = opp.eligibilite.regions
+    if any(x.startswith(NATIONALS_ONLY) for x in new):
+        regions = [r for r in regions if r in rules.regions]
+    elig = opp.eligibilite.model_copy(update={"exclus": opp.eligibilite.exclus + new,
+                                              "regions": regions})
+    return opp.model_copy(update={"eligibilite": elig})
+
+
+# --- Date de publication -----------------------------------------------------------------
+
+RE_ISO_LINE = re.compile(r"^\s*(\d{4}-\d{2}-\d{2})(?:[T ][\d:.+Z-]*)?\s*$")
+
+
+def published_date(text: str) -> date | None:
+    """Date de publication d'un élément de flux : une ligne qui n'est qu'une date
+    (« Fri, 04 Sep 2026 16:38:59 +0000 » d'un flux RSS, « 2026-09-04 » d'une API)."""
+    for line in text.splitlines():
+        line = line.strip()
+        if not line or len(line) > 40:
+            continue
+        if m := RE_ISO_LINE.match(line):
+            try:
+                return date.fromisoformat(m.group(1))
+            except ValueError:
+                continue
+        if re.match(r"^(?:[A-Z][a-z]{2}, )?\d{1,2} [A-Z][a-z]{2} \d{4} \d{2}:\d{2}", line):
+            try:
+                return parsedate_to_datetime(line).date()
+            except (TypeError, ValueError):
+                continue
+    return None
+
+
 # --- Langue ----------------------------------------------------------------------------
 
 FR_WORDS = {"le", "la", "les", "des", "et", "pour", "une", "du", "est", "dans", "avec",
@@ -263,6 +347,13 @@ def detect_language(text: str, default: str = "") -> str:
 
 # --- Fiche ---------------------------------------------------------------------------------
 
+def organisation_of(src: Source, url: str) -> str:
+    """Une recherche par mots-clés n'est pas une organisation : on garde le site trouvé."""
+    if src.methode == "motcle":
+        return registered_domain(url) or src.organisation
+    return src.organisation
+
+
 def extract(candidate: Candidate, now: datetime) -> Opportunity:
     """Fiche brute : sans étiquettes (F7), sans fusion (F8) ni score (F9)."""
     src = candidate.source
@@ -274,7 +365,7 @@ def extract(candidate: Candidate, now: datetime) -> Opportunity:
     return Opportunity(
         id=opportunity_id(url, candidate.title if candidate.page_level else ""),
         titre=" ".join(candidate.title.split())[:300],
-        organisation=src.organisation,
+        organisation=organisation_of(src, url),
         famille=src.famille,
         vitesse=src.vitesse,
         eligibilite=extract_eligibility(text),
