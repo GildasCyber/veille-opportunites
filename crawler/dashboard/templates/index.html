@@ -172,19 +172,10 @@ main { min-width: 0; }
 
 /* Détails d'une fiche */
 .detail { margin-top: 10px; padding-top: 12px; border-top: 1px solid var(--border); font-size: .9rem; }
-.detail h4 { margin: 16px 0 8px; font-size: .72rem; text-transform: uppercase; letter-spacing: .07em; color: var(--faint); }
 .detail .summary { margin: 0; padding: 12px 14px; background: var(--accent-soft); border-radius: 10px; line-height: 1.6; }
-.facts { display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 6px 16px; margin: 0; }
-.facts dt { color: var(--muted); }
-.facts dd { margin: 0; overflow-wrap: anywhere; }
-.why { display: grid; gap: 6px; }
-.why .r { display: grid; grid-template-columns: 130px 44px minmax(0, 1fr); gap: 10px; align-items: center; }
-.why .pts { font-weight: 700; text-align: right; color: var(--good); }
-.why .pts.neg { color: var(--bad); }
-.why .why-txt { color: var(--muted); overflow-wrap: anywhere; }
-.detail ul { margin: 0; padding-left: 18px; color: var(--bad); }
-.excerpt { white-space: pre-line; max-height: 340px; overflow-y: auto; padding: 12px 14px; background: var(--surface-2);
-  border-radius: 10px; overflow-wrap: anywhere; line-height: 1.6; }
+.detail .gist { margin: 10px 0 0; line-height: 1.6; overflow-wrap: anywhere; }
+.detail .gist b { font-weight: 600; }
+.detail .warn-line { margin: 10px 0 0; color: var(--bad); }
 .go { display: inline-flex; align-items: center; gap: 6px; margin-top: 16px; padding: 9px 14px; border-radius: 10px;
   background: linear-gradient(135deg, var(--accent), var(--accent-2)); color: #fff; text-decoration: none; font-weight: 600; font-size: .9rem; }
 
@@ -229,8 +220,6 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   .brand small { display: none; }
   .card { padding: 12px 12px 12px 16px; }
   .ring { width: 46px; height: 46px; } .ring span { width: 37px; height: 37px; font-size: .88rem; }
-  .facts { grid-template-columns: 1fr; gap: 0; } .facts dd { margin-bottom: 8px; }
-  .why .r { grid-template-columns: 1fr 40px; } .why .why-txt { grid-column: 1 / -1; margin-top: -4px; font-size: .82rem; }
   .cal-row { grid-template-columns: 50px minmax(0, 1fr); } .cal-row .left { grid-column: 2; }
 }
 </style>
@@ -481,18 +470,6 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   }
 
   // --- Détails d'une fiche ------------------------------------------------------------
-  var COST = {gratuit: "gratuit (aucun frais repéré)", partiel: "partiellement financé ou frais réduits",
-              payant: "payant", inconnu: "pas d'information sur le coût"};
-  var LANG = {fr: "français", en: "anglais", es: "espagnol", pt: "portugais", de: "allemand", ar: "arabe"};
-  var SPEED = {A: "A : récurrente (revient chaque année)", B: "B : éclair (ouvre et ferme vite)", C: "C : signal précurseur"};
-
-  function dateLine(label, iso, withLeft) {
-    if (!iso) return null;
-    var d = daysLeft(iso), t = longDate(iso);
-    if (withLeft && d !== null) t += d > 0 ? " (dans " + plural(d, "jour") + ")" : d === 0 ? " (aujourd'hui)" : " (passée)";
-    return [label, t];
-  }
-
   function summary(o) {
     // L'essentiel en une phrase simple, sans ouvrir le lien.
     var s = (o.type !== "Non classé" ? o.type : "Opportunité") + (o.organisation ? " proposée par " + o.organisation : "") + ".";
@@ -510,66 +487,29 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     } else s += " Pas de date limite trouvée dans le texte.";
     if (e.diplome) s += " Niveau demandé : " + e.diplome + ".";
     if (e.age_max) s += " Âge maximum : " + e.age_max + " ans.";
+    if (o.debut) s += " Début du programme : " + longDate(o.debut) + ".";
     return s;
   }
 
-  function dl(rows) {
-    var box = el("dl", {class: "facts"});
-    rows.filter(Boolean).forEach(function (r) {
-      box.appendChild(el("dt", {text: r[0]}));
-      box.appendChild(el("dd", {}, [r[1]]));
-    });
-    return box;
+  function gist(o) {
+    // Les 2 ou 3 premières phrases utiles de l'annonce (sans répéter le titre), ~320 caractères.
+    var title = o.titre.toLowerCase().trim();
+    var text = o.extrait.split("\n").filter(function (l) { return l.toLowerCase().trim() !== title && l.length > 25; }).join(" ");
+    var sentences = text.match(/[^.!?]+[.!?]+(\s|$)/g) || (text ? [text] : []);
+    var out = "";
+    for (var i = 0; i < sentences.length && out.length < 220; i++) out += sentences[i];
+    out = out.trim();
+    if (out.length > 340) out = out.slice(0, 340).replace(/\s+\S*$/, "") + "…";
+    return out;
   }
 
   function detailsBody(o) {
-    var e = o.elig, elig = [];
-    if (e.regions.length) elig.push("zones : " + e.regions.join(", "));
-    if (e.a_distance) elig.push("à distance");
-    if (e.exclus.length) elig.push("exclus : " + e.exclus.join(", "));
-    var box = el("div", {class: "detail"}, [
-      el("p", {class: "summary", text: summary(o)}),
-      el("h4", {text: "En bref"}),
-      dl([
-        ["Type", o.type], ["Organisation", o.organisation || "—"],
-        dateLine("Ouverture", o.ouverture, false),
-        dateLine("Date limite", o.date_limite, true) || ["Date limite", "non trouvée"],
-        dateLine("Début du programme", o.debut, false),
-        ["Coût", COST[o.cout] || o.cout],
-        ["Éligibilité", elig.join(" · ") || "non précisée"],
-        e.diplome ? ["Diplôme demandé", e.diplome] : null,
-        e.age_max ? ["Âge maximum", e.age_max + " ans"] : null,
-        ["Domaines", o.domaines.join(", ") || "non classé"],
-        o.langue ? ["Langue", LANG[o.langue] || o.langue] : null
-      ])
-    ]);
-    if (o.score_parts.length) {
-      box.appendChild(el("h4", {text: "Pourquoi " + o.score + " sur 100"}));
-      box.appendChild(el("div", {class: "why"}, o.score_parts.map(function (p) {
-        return el("div", {class: "r"}, [
-          el("span", {text: p.critere.charAt(0).toUpperCase() + p.critere.slice(1)}),
-          el("span", {class: "pts" + (p.points < 0 ? " neg" : ""), text: (p.points > 0 ? "+" : "") + p.points}),
-          el("span", {class: "why-txt", text: p.pourquoi})
-        ]);
-      })));
-    }
-    if (o.drapeaux.length) {
-      box.appendChild(el("h4", {text: "Points d'attention"}));
-      box.appendChild(el("ul", {}, o.drapeaux.map(function (f) { return el("li", {text: f}); })));
-    }
-    if (o.extrait) {
-      box.appendChild(el("h4", {text: "Texte de l'annonce"}));
-      box.appendChild(el("div", {class: "excerpt", text: o.extrait}));
-    }
-    box.appendChild(el("h4", {text: "Suivi"}));
-    box.appendChild(dl([
-      ["Repérée par", link(o.source_url, o.source)], ["Famille", o.famille || "—"],
-      ["Vitesse", SPEED[o.vitesse] || o.vitesse || "—"],
-      ["Première détection", longDate(o.detection)], o.vu_le ? ["Dernière vue", longDate(o.vu_le)] : null,
-      ["Référence", o.id + " (pour /postule " + o.id + " sur Telegram)"]
-    ]));
+    var box = el("div", {class: "detail"}, [el("p", {class: "summary", text: summary(o)})]);
+    var g = gist(o);
+    if (g) box.appendChild(el("p", {class: "gist"}, [el("b", {text: "Ce que dit l'annonce : "}), g]));
+    if (o.drapeaux.length) box.appendChild(el("p", {class: "warn-line", text: "⚠ " + o.drapeaux.join(" ; ")}));
     if (o.url) box.appendChild(el("a", {class: "go", href: o.url, target: "_blank", rel: "noopener noreferrer"},
-                                      ["Ouvrir l'annonce officielle", " ↗"]));
+                                      ["Lire l'annonce complète", " ↗"]));
     return box;
   }
 
