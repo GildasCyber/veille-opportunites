@@ -124,3 +124,29 @@ def test_details_carry_everything_needed_to_understand_without_the_link():
         fill(db)
         row = next(o for o in collect(db, NOW)["opportunities"] if o["titre"] == "Offre bourse")
     assert row["elig"]["regions"] == ["Afrique"] and row["source_url"] == "https://ex.org/page"
+
+
+def test_relay_fiche_reserved_to_another_nationality():
+    """Retour du 2026-12-02 : fiche d'un relais, réservée aux Sud-Africains, avec la date
+    de publication en guise de texte."""
+    with Storage(":memory:") as db:
+        fill(db)
+        db.save_opportunity(opp(
+            "sarao", 89, titre="NRF/SARAO Programme 2027 for young South African graduates.",
+            organisation="Recherche « cybersecurity »", source_id="kw-k20-ofa",
+            famille="Recherche par mots-clés", type="Formation / bootcamp",
+            url="https://www.opportunitiesforafricans.com/nrf-sarao/",
+            extrait="NRF/SARAO Programme 2027\nFri, 04 Sep 2026 16:38:59 +0000",
+            eligibilite=Eligibility(regions=["Afrique"])))
+        data = collect(db, NOW, {})
+    row = next(o for o in data["opportunities"] if o["titre"].startswith("NRF"))
+    assert row["organisation"] == "opportunitiesforafricans.com" and row["relais"]
+    assert row["source"] == "recherche par mots-clés"
+    assert row["elig"]["regions"] == [] and "Afrique du Sud" in row["elig"]["exclus"][0]
+    assert row["etat"] == "expirée" and "publiée le 2026-09-04" in row["drapeaux"][0]
+    assert row["score"] < 89
+
+
+def test_nationality_restriction_state():
+    o = opp("n", 60, eligibilite=Eligibility(exclus=["Réservé aux ressortissants : Kenya"]))
+    assert state_of(o, NOW.date()) == "non éligible"

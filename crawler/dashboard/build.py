@@ -19,6 +19,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from crawler.extract import NATIONALS_ONLY, refresh_eligibility
 from crawler.models import Opportunity
 from crawler.score import EXPIRED, SCAM, apply_score
 from crawler.storage import Storage
@@ -29,17 +30,26 @@ EXCERPT_MAX = 3000  # texte complet dans « Détails » : moins besoin d'ouvrir 
 RE_SCORE_PART = re.compile(r"^(.+?) ([+-]?\d+) \((.*)\)$")
 
 # Ordre d'affichage des types : la montée en compétences d'abord.
+# Familles qui relaient des offres publiées ailleurs : « repérée sur », pas « proposée par ».
+RELAY_FAMILIES = {"Sites relais", "Médias tech africains", "Recherche par mots-clés"}
+KEYWORD_PREFIX = "Recherche « "
+
 SKILL_TYPES = ["Formation / bootcamp", "Certification", "Bourse d'études",
                "Fellowship / mentorat", "Compétition", "Stage"]
 
 
 def state_of(opp: Opportunity, today: date) -> str:
-    """« ouverte », « expirée » ou « écartée » (arnaque), sans révéler les retours privés."""
+    """« ouverte », « expirée », « non éligible » (réservée à une autre nationalité) ou
+    « écartée » (arnaque), sans révéler les retours privés."""
     if any(f.startswith(SCAM) for f in opp.drapeaux):
         return "écartée"
     expired = (opp.statut == "expiré" or any(f.startswith(EXPIRED) for f in opp.drapeaux)
                or (opp.date_limite is not None and opp.date_limite < today))
-    return "expirée" if expired else "ouverte"
+    if expired:
+        return "expirée"
+    if any(x.startswith((NATIONALS_ONLY, "Nationaux uniquement")) for x in opp.eligibilite.exclus):
+        return "non éligible"
+    return "ouverte"
 
 
 def eligibility_text(opp: Opportunity) -> str:
@@ -84,10 +94,17 @@ def opportunity_row(opp: Opportunity, today: date,
                     sources: dict[str, dict[str, Any]] | None = None) -> dict:
     src = (sources or {}).get(opp.source_id, {})
     e = opp.eligibilite
+    site = registered_domain(opp.url) if opp.url else ""
+    organisation = opp.organisation
+    if organisation.startswith(KEYWORD_PREFIX):  # fiches d'avant la correction
+        organisation = site
+    keyword = opp.source_id.startswith("kw-")
     return {
         "id": opp.short_id,
         "titre": opp.titre,
-        "organisation": opp.organisation,
+        "organisation": organisation,
+        "site": site,
+        "relais": keyword or opp.famille in RELAY_FAMILIES,
         "type": opp.type or "Non classé",
         "famille": opp.famille,
         "vitesse": opp.vitesse,
@@ -98,7 +115,8 @@ def opportunity_row(opp: Opportunity, today: date,
         "date_limite": opp.date_limite.isoformat() if opp.date_limite else "",
         "debut": opp.debut.isoformat() if opp.debut else "",
         "url": safe_url(opp.url),
-        "source": src.get("organisation", opp.source_id),
+        "source": src.get("organisation")
+        or ("recherche par mots-clés" if keyword else opp.source_id),
         "source_url": src.get("url", ""),
         "langue": opp.langue,
         "elig": {"regions": e.regions, "exclus": e.exclus, "a_distance": e.a_distance,
@@ -141,7 +159,7 @@ def collect(db: Storage, now: datetime,
     health = [health_row(r) for r in db.source_health()]
     by_id = {h["id"]: h for h in health}
     known = {registered_domain(h["url"]) for h in health if h["url"]}
-    fiches = db.list_opportunities()
+    fiches = [refresh_eligibility(o) for o in db.list_opportunities()]
     if score_cfg is not None:
         fiches = [apply_score(o, today, known, score_cfg) for o in fiches]
     opps = [opportunity_row(o, today, by_id) for o in fiches]

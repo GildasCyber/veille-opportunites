@@ -20,6 +20,7 @@ from urllib.parse import urlsplit
 from rapidfuzz import fuzz
 
 from crawler.classify import MAIN_DOMAINS
+from crawler.extract import published_date
 from crawler.models import Opportunity
 from crawler.urls import registered_domain
 
@@ -36,6 +37,8 @@ DEFAULTS: dict[str, Any] = {
     # en compétences, et pas d'alerte immédiate pour un poste qui exige de l'expérience.
     "type_bonus": {},
     "experience_penalty": 0,
+    # Article de flux sans date limite, publié il y a plus de N jours : sans doute clos.
+    "stale_after_days": 60,
 }
 
 SCAM = "arnaque"
@@ -155,7 +158,7 @@ def lookalike_of(url: str, known_domains: Iterable[str], similarity: int) -> str
 
 
 def scam_and_expiry_flags(opp: Opportunity, today: date, known_domains: Iterable[str],
-                          similarity: int) -> list[str]:
+                          similarity: int, stale_after_days: int = 0) -> list[str]:
     text = f"{opp.titre}\n{opp.extrait}"
     flags: list[str] = []
     if opp.type in FEE_SENSITIVE_TYPES and RE_FEES.search(text):
@@ -173,6 +176,11 @@ def scam_and_expiry_flags(opp: Opportunity, today: date, known_domains: Iterable
         years = [int(y) for y in RE_YEAR.findall(opp.titre)]
         if years and max(years) < today.year:
             flags.append(f"{EXPIRED} : édition {max(years)} republiée")
+        elif (stale_after_days and not opp.date_limite
+              and (published := published_date(opp.extrait))
+              and (age := (today - published).days) > stale_after_days):
+            flags.append(f"{EXPIRED} : annonce publiée le {published.isoformat()} "
+                         f"(il y a {age} jours), sans date limite")
     return flags
 
 
@@ -198,7 +206,8 @@ def compute(opp: Opportunity, today: date, known_domains: Iterable[str] = (),
     total = max(0, min(100, sum(points for points, _, _ in parts)))
     reason = " · ".join(f"{label} {points:+d} ({why})" if label in ("profil", "expérience exigée")
                         else f"{label} {points} ({why})" for points, label, why in parts)
-    flags = scam_and_expiry_flags(opp, today, known_domains, c["lookalike_similarity"])
+    flags = scam_and_expiry_flags(opp, today, known_domains, c["lookalike_similarity"],
+                                  int(c["stale_after_days"] or 0))
     return ScoreResult(total, reason, flags)
 
 

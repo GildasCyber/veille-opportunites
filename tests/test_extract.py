@@ -72,3 +72,53 @@ def test_page_change_points_to_page_with_title_in_id():
     other = extract(candidate_from_page(src, Change(False, True, added=["Autre annonce longue"])),
                     NOW)
     assert other.id != opp.id  # deux annonces sur la même page = deux fiches
+
+
+# --- Offres réservées à une nationalité, date de publication (retour du 2026-12-02) -----
+
+@pytest.mark.parametrize("text, regions, exclus", [
+    ("NRF/SARAO Graduate In-Training Programme 2027 for young South African graduates.",
+     [], ["Réservé aux ressortissants : Afrique du Sud"]),
+    ("Grant for Nigerian startups", [], ["Réservé aux ressortissants : Nigeria"]),
+    ("Programme réservé aux jeunes Sénégalais.", [], ["Réservé aux ressortissants : Sénégal"]),
+    # Une région large en plus : ce n'est pas une restriction.
+    ("Open to all Africans, including Nigerian students", ["Afrique"], []),
+    ("Conference in South Africa for African researchers", ["Afrique"], []),
+    ("Bourse pour étudiants burkinabè et ivoiriens", ["Burkina Faso"], []),
+    # « Indian Ocean » n'est pas une nationalité.
+    ("Indian Ocean research fellowship", [], []),
+])
+def test_nationality_restrictions(text, regions, exclus):
+    from crawler.extract import extract_eligibility
+
+    e = extract_eligibility(text)
+    assert e.regions == regions and e.exclus == exclus
+
+
+def test_refresh_eligibility_fixes_old_fiches():
+    from crawler.extract import refresh_eligibility
+    from crawler.models import Eligibility, Opportunity
+
+    old = Opportunity(id="x", titre="Programme 2027 for young South African graduates.",
+                      eligibilite=Eligibility(regions=["Afrique"]))
+    new = refresh_eligibility(old)
+    assert new.eligibilite.regions == []
+    assert new.eligibilite.exclus == ["Réservé aux ressortissants : Afrique du Sud"]
+    fine = Opportunity(id="y", titre="Bourse pour les Africains",
+                       eligibilite=Eligibility(regions=["Afrique"]))
+    assert refresh_eligibility(fine) == fine
+
+
+def test_published_date_from_feed_lines():
+    from crawler.extract import published_date
+
+    assert published_date("Titre\nFri, 04 Sep 2026 16:38:59 +0000") == date(2026, 9, 4)
+    assert published_date("Titre\n2026-09-04") == date(2026, 9, 4)
+    assert published_date("Deadline 2026-09-04, apply now") is None
+
+
+def test_keyword_source_organisation_is_the_site_found():
+    src = make_source(id="kw-k20", organisation="Recherche « cybersecurity »", methode="motcle")
+    item = Item("Cyber bootcamp", "https://www.opportunitiesforafricans.com/cyber/")
+    opp = extract(candidates_from_items(src, [item])[0], NOW)
+    assert opp.organisation == "opportunitiesforafricans.com"

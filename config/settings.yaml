@@ -66,6 +66,9 @@ score:
   # Un domaine qui ressemble à ce point (0 à 100) à celui d'une source connue, sans être
   # le même, est signalé comme imitation.
   lookalike_similarity: 85
+  # Article de site relais ou de flux sans date limite, publié il y a plus de N jours :
+  # marqué « périmée » (sans doute déjà clos). 0 pour désactiver.
+  stale_after_days: 60
   # Profil : la priorité est de monter en compétences (formations, bourses, certifications,
   # mentorats, compétitions) ; un emploi compte moins tant qu'on n'a pas d'expérience.
   # Points ajoutés (ou retirés) selon le type de la fiche ; le total reste entre 0 et 100.

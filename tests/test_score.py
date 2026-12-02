@@ -145,3 +145,16 @@ def test_senior_job_no_longer_immediate_but_scholarship_is():
                              eligibilite=Eligibility(regions=["Afrique"]), domaines=["cyber"]),
                          TODAY, KNOWN, PROFILE)
     assert bourse.score == 100 and alert_level(bourse, PROFILE) == "immediat"
+
+
+def test_old_feed_article_without_deadline_is_stale():
+    """Retour du 2026-12-02 : un article relais de septembre, sans date limite, n'est
+    plus une offre actuelle."""
+    old = opp(titre="Programme 2027", extrait="Programme 2027\nFri, 04 Sep 2026 16:38:59 +0000")
+    r = compute(old, TODAY, KNOWN, PROFILE)
+    assert r.expired and "publiée le 2026-09-04 (il y a 88 jours)" in r.flags[0]
+    recent = opp(extrait="Titre\nMon, 23 Nov 2026 10:00:00 +0000")
+    assert not compute(recent, TODAY, KNOWN, PROFILE).expired
+    with_deadline = opp(extrait=old.extrait, date_limite=date(2027, 1, 15))
+    assert not compute(with_deadline, TODAY, KNOWN, PROFILE).expired
+    assert not compute(old, TODAY, KNOWN, {**PROFILE, "stale_after_days": 0}).expired
