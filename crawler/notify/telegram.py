@@ -75,7 +75,9 @@ def format_opportunity(opp: Opportunity, opened: list[str] | None = None,
     if opened:
         lines.append(f"Mots apparus : {e(', '.join(opened))}")
     extract = opp.extrait.strip()
-    if extract and extract != opp.titre:
+    if opp.resume:
+        lines += ["", f"📝 {e(opp.resume)}"]
+    elif extract and extract != opp.titre:
         if len(extract) > excerpt_max_chars:
             extract = extract[: excerpt_max_chars - 1] + "…"
         lines += ["", f"<i>{e(extract)}</i>"]

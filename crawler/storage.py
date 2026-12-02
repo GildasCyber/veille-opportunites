@@ -74,7 +74,8 @@ CREATE TABLE IF NOT EXISTS opportunities (
     statut TEXT,
     extrait TEXT,
     raison TEXT,
-    vu_le TEXT
+    vu_le TEXT,
+    resume TEXT
 );
 CREATE TABLE IF NOT EXISTS editions (
     programme_id TEXT NOT NULL,
@@ -105,7 +106,7 @@ CREATE TABLE IF NOT EXISTS feedback (
 """
 
 # Colonnes ajoutées en v1 : `_migrate` les crée dans une base de la v0.
-NEW_COLUMNS = {"opportunities": ["extrait", "raison", "vu_le"]}
+NEW_COLUMNS = {"opportunities": ["extrait", "raison", "vu_le", "resume"]}
 OPPORTUNITY_COLUMNS = list(Opportunity.model_fields)
 JSON_FIELDS = {"domaines", "eligibilite", "drapeaux"}
 

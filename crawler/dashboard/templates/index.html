@@ -452,7 +452,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
       if (s.vit && o.vitesse !== s.vit) return false;
       if (s.etat && o.etat !== s.etat) return false;
       if (o.score < min) return false;
-      if (q && (o.titre + " " + o.organisation + " " + o.extrait + " " + o.source).toLowerCase().indexOf(q) < 0) return false;
+      if (q && (o.titre + " " + o.organisation + " " + o.extrait + " " + o.resume + " " + o.source).toLowerCase().indexOf(q) < 0) return false;
       return true;
     });
     var byScore = function (a, b) { return b.score - a.score; };
@@ -505,8 +505,11 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
 
   function detailsBody(o) {
     var box = el("div", {class: "detail"}, [el("p", {class: "summary", text: summary(o)})]);
-    var g = gist(o);
-    if (g) box.appendChild(el("p", {class: "gist"}, [el("b", {text: "Ce que dit l'annonce : "}), g]));
+    if (o.resume) box.appendChild(el("p", {class: "gist"}, [el("b", {text: "En résumé : "}), o.resume]));
+    else {
+      var g = gist(o);
+      if (g) box.appendChild(el("p", {class: "gist"}, [el("b", {text: "Ce que dit l'annonce : "}), g]));
+    }
     if (o.drapeaux.length) box.appendChild(el("p", {class: "warn-line", text: "⚠ " + o.drapeaux.join(" ; ")}));
     if (o.url) box.appendChild(el("a", {class: "go", href: o.url, target: "_blank", rel: "noopener noreferrer"},
                                       ["Lire l'annonce complète", " ↗"]));

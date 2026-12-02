@@ -141,6 +141,7 @@ class Opportunity(BaseModel):
     extrait: str = ""  # texte d'origine, coupé : sert à l'alerte et au tableau de bord
     raison: str = ""  # détail du score, affiché dans l'alerte
     vu_le: str = ""  # dernière fois que la fiche a été revue sur une source
+    resume: str = ""  # résumé en français écrit par l'IA (vide sans IA)
 
     @property
     def short_id(self) -> str:
