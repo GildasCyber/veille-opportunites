@@ -11,6 +11,7 @@ from pathlib import Path
 
 from crawler import __version__, config
 from crawler.collectors.keyword import keyword_sources
+from crawler.dashboard.build import build_site
 from crawler.http import HttpSettings, PoliteClient
 from crawler.logsafe import setup_logging
 from crawler.notify.digest import send_digest
@@ -77,6 +78,20 @@ def cmd_digest(args: argparse.Namespace) -> int:
     return asyncio.run(go())
 
 
+def cmd_dashboard(args: argparse.Namespace) -> int:
+    """Tableau de bord : génère la page statique publiée sur GitHub Pages (section 6)."""
+    db_path = Path(args.db)
+    if not db_path.exists():
+        log.warning("Base %s absente : tableau de bord vide", db_path)
+    settings = config.load_settings(Path(args.settings))
+    with Storage(db_path) as db:
+        index = build_site(db, Path(args.out), datetime.now(UTC),
+                           Path(args.static) if args.static else None,
+                           settings.get("score") or {})
+    log.info("Tableau de bord écrit dans %s", index)
+    return 0
+
+
 def cmd_probe(args: argparse.Namespace) -> int:
     """Teste des sources (par id ou par priorité) sans base ni alerte."""
     settings = config.load_settings(Path(args.settings))
@@ -134,6 +149,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_digest = sub.add_parser("digest", help="envoyer le résumé quotidien (section 6)")
     p_digest.add_argument("--settings", default=str(config.SETTINGS_YAML))
     p_digest.set_defaults(func=cmd_digest)
+
+    p_dash = sub.add_parser("dashboard", help="générer le tableau de bord (page statique)")
+    p_dash.add_argument("--out", default="site", help="dossier de sortie")
+    p_dash.add_argument("--static", default="docs",
+                        help="dossier dont les pages sont copiées telles quelles (page de test)")
+    p_dash.add_argument("--settings", default=str(config.SETTINGS_YAML))
+    p_dash.set_defaults(func=cmd_dashboard)
 
     p_probe = sub.add_parser("probe", help="tester des sources sans rien enregistrer")
     p_probe.add_argument("--source", action="append", metavar="ID")
