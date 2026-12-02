@@ -130,3 +130,27 @@ async def test_keyword_results_go_to_digest_not_immediate():
         assert sent == [] and r_b.checked == 0
         opp = db.list_opportunities()[0]
         assert opp.score >= 70 and opp.type == "Bourse d'études"
+
+
+async def test_gdelt_one_query_per_run_even_with_crawl():
+    """GDELT (lent) : 1 requête par run, même pendant un crawl B ; WordPress seulement en C."""
+    seen = []
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        seen.append(request.url.host)
+        return httpx.Response(200, text=NEWS.format(items=""))
+
+    settings = SETTINGS | {"keywords": {"wordpress_sites": ["wp.org"], "slow_per_run": 1}}
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_keywords([kw("k1", "gdelt"), kw("k2", "gdelt"), kw("k3", "wordpress_search")])
+        async with make_client(handler) as client:
+            notifier = TelegramNotifier(None, None)
+            await run(db, settings, client, notifier, ["B"], now_fn=lambda: now)
+            assert seen == ["api.gdeltproject.org"]
+            await run(db, settings, client, notifier, ["A", "C"],
+                      now_fn=lambda: now + timedelta(minutes=15))
+        assert seen.count("api.gdeltproject.org") == 2 and "wp.org" in seen
+        assert db.get_snapshot("kw-k1") and db.get_snapshot("kw-k2")

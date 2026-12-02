@@ -16,6 +16,7 @@ from collections.abc import Callable, Iterable
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from typing import Any
+from urllib.parse import urlsplit
 
 from crawler.classify import Rules, classify
 from crawler.collectors import REGISTRY, get_collector
@@ -265,17 +266,24 @@ async def run(
     if waiting:
         log.info("Méthodes sans collecteur pour l'instant (sources ignorées) : %s",
                  ", ".join(waiting))
-    # Recherche par mots-clés (palier 3) : avec les sources C, par roulement.
+    # Recherche par mots-clés (palier 3), par roulement :
+    # - les moteurs lents (GDELT) : quelques requêtes à chaque run, crawl compris ;
+    # - les autres : avec les sources C (daily), au plus `max_per_run`.
     speeds, only = list(speeds), list(only)
-    if "C" in speeds or only:
-        kw_sources = keyword_sources(db.get_keywords(), settings)
-        kw_last = {s.id: _parse_time(snap.verifie_le) if (snap := db.get_snapshot(s.id))
-                   else None for s in kw_sources}
-        due_kw = select_sources(kw_sources, kw_last, now, speeds, ["motcle"], only=only,
-                                force=force)
-        if not only:
-            due_kw = rotate(due_kw, kw_last, int(keyword_settings(settings)["max_per_run"]))
+    kw_cfg = keyword_settings(settings)
+    kw_sources = keyword_sources(db.get_keywords(), settings)
+    kw_last = {s.id: _parse_time(snap.verifie_le) if (snap := db.get_snapshot(s.id))
+               else None for s in kw_sources}
+    due_kw = select_sources(kw_sources, kw_last, now, ["C"], ["motcle"], only=only,
+                            force=force)
+    if only:
         due += due_kw
+    else:
+        slow_hosts = set(kw_cfg["slow_hosts"])
+        slow = [s for s in due_kw if urlsplit(s.url).hostname in slow_hosts]
+        fast = [s for s in due_kw if s not in slow] if "C" in speeds else []
+        due += rotate(slow, kw_last, int(kw_cfg["slow_per_run"]))
+        due += rotate(fast, kw_last, int(kw_cfg["max_per_run"]))
     log.info("Sources à vérifier : %d (%s)", len(due), ", ".join(s.id for s in due) or "aucune")
     report = RunReport()
     ctx = RunContext(settings, rules or Rules.load(),

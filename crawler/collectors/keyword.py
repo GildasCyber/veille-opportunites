@@ -41,7 +41,8 @@ GOOGLE_NEWS = {
     "en": "hl=en-US&gl=US&ceid=US:en",
 }
 DEFAULTS: dict[str, Any] = {"frequence_min": 1200, "max_per_run": 25, "recent_days": 7,
-                            "wordpress_sites": []}
+                            "wordpress_sites": [], "slow_hosts": ["api.gdeltproject.org"],
+                            "slow_per_run": 1}
 
 
 def keyword_settings(settings: Mapping[str, Any] | None) -> dict[str, Any]:

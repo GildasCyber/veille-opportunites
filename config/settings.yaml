@@ -41,7 +41,11 @@ alerts:
 keywords:
   frequence_min: 1200   # une fois par jour (20 h, pour ne pas rater le run du lendemain)
   max_per_run: 10       # au plus 10 requêtes par run, les moins récentes d'abord
-  recent_days: 7        # Google News : seulement les articles des 7 derniers jours
+  recent_days: 7        # GDELT et Google News : seulement les articles des 7 derniers jours
+  # GDELT refuse les rafales venant de GitHub Actions : 1 requête par run (crawl compris,
+  # toutes les 13 min), soit les 18 requêtes en 4 h environ, chacune une fois par jour.
+  slow_hosts: [api.gdeltproject.org]
+  slow_per_run: 1
   # Sites relais sous WordPress interrogés par les lignes `wordpress_search`.
   wordpress_sites: [opportunitydesk.org, www.opportunitiesforafricans.com]
 
