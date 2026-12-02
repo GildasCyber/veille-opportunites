@@ -34,6 +34,7 @@ from crawler.detect import (
     normalize_text,
 )
 from crawler.extract import Candidate, candidate_from_page, candidates_from_items, extract
+from crawler.extract_ai import AIEnricher
 from crawler.http import FetchError, NotModified, PoliteClient, Validators
 from crawler.models import Opportunity, Source
 from crawler.notify.telegram import TelegramError, TelegramNotifier, format_opportunity
@@ -75,6 +76,7 @@ class RunContext:
     rules: Rules
     known_domains: set[str]
     now: datetime
+    ai: AIEnricher | None = None  # résumé et champs manquants (F6, partie IA)
 
     @property
     def relay_families(self) -> set[str]:
@@ -223,6 +225,12 @@ async def process_change(source: Source, result: CollectResult, change: Change, 
     max_chars = ctx.settings.get("detection", {}).get("excerpt_max_chars", 600)
     for candidate in new_candidates(source, result, change):
         opp = build_opportunity(candidate, db, ctx)
+        if ctx.ai is not None and not opp.resume:
+            # IA seulement sur une fiche née d'un changement détecté ; puis on renote,
+            # car l'IA a pu trouver une date limite ou une éligibilité.
+            opp = await ctx.ai.enrich(opp)
+            opp = apply_score(opp, ctx.now.date(), ctx.known_domains,
+                              ctx.settings.get("score"))
         level = decide_level(opp, source, change, ctx)
         report.opportunities += 1
         if level == "exclu":
@@ -261,6 +269,7 @@ async def run(
     force: bool = False,
     rules: Rules | None = None,
     now_fn: Callable[[], datetime] = lambda: datetime.now(UTC),
+    ai: AIEnricher | None = None,
 ) -> RunReport:
     now = now_fn()
     sources = db.get_sources()
@@ -293,8 +302,13 @@ async def run(
         due += rotate(fast, kw_last, int(kw_cfg["max_per_run"]))
     log.info("Sources à vérifier : %d (%s)", len(due), ", ".join(s.id for s in due) or "aucune")
     report = RunReport()
-    ctx = RunContext(settings, rules or Rules.load(),
-                     {registered_domain(s.url) for s in sources}, now)
+    rules = rules or Rules.load()
+    ai = ai or AIEnricher(settings.get("ai"), set(rules.types))
+    if ai.active:
+        log.info("IA active (%s), %s appels au plus", " → ".join(ai.providers),
+                 ai.cfg["max_calls_per_run"])
+    ctx = RunContext(settings, rules, {registered_domain(s.url) for s in sources}, now,
+                     ai if ai.active else None)
     tasks = [asyncio.create_task(check_source(s, db, client, notifier, ctx, report))
              for s in due]
     if tasks:
@@ -308,5 +322,8 @@ async def run(
         for task in done:
             if task.exception() is not None:
                 report.errors.append(f"erreur interne : {task.exception()!r}")
+    if ai.calls:
+        log.info("IA : %d appels (%s)", ai.calls,
+                 ", ".join(f"{p} {n}" for p, n in ai.stats.items()) or "aucune réponse")
     log.info(report.summary())
     return report

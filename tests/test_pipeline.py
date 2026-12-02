@@ -304,3 +304,36 @@ def test_relay_with_high_score_goes_to_digest_not_immediate():
     assert decide_level(opp, make_source(famille="Sites relais"), change, ctx) == "resume"
     assert decide_level(opp, make_source(famille="Outils de découverte"), change, ctx) == "archive"
     assert decide_level(opp, make_source(famille="Bourses"), change, ctx) == "immediat"
+
+
+async def test_ai_summary_on_new_fiche_only():
+    """L'IA n'est appelée que sur une fiche née d'un changement, et son résumé est gardé."""
+    import json
+
+    from crawler.extract_ai import AIEnricher
+
+    calls: list[str] = []
+
+    def ai_handler(request: httpx.Request) -> httpx.Response:
+        calls.append(request.url.host)
+        answer = {"resume": "Bootcamp gratuit en cybersécurité, ouvert à l'Afrique.",
+                  "regions": ["Afrique"]}
+        return httpx.Response(200, json={"candidates": [{"content": {"parts": [
+            {"text": json.dumps(answer)}]}}]})
+
+    def enricher() -> AIEnricher:
+        return AIEnricher({}, {"Formation / bootcamp"}, env={"GEMINI_API_KEY": "k"},
+                          transport=httpx.MockTransport(ai_handler))
+
+    site, tg = FakeSite(page("Applications closed")), Telegram()
+    now = datetime(2026, 12, 1, 8, 0, tzinfo=UTC)
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="ex", mots_declencheurs="applications open")])
+        await run_once(db, site, tg, now, ai=enricher())
+        assert calls == []  # première capture : aucune fiche, aucun appel
+        site.body = page("Applications open")
+        await run_once(db, site, tg, now + timedelta(minutes=40), ai=enricher())
+        assert calls == ["generativelanguage.googleapis.com"]
+        fiche = db.list_opportunities()[0]
+        assert fiche.resume.startswith("Bootcamp gratuit")
+        assert "📝 Bootcamp gratuit" in tg.messages[-1]

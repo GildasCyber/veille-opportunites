@@ -82,3 +82,16 @@ score:
   # retirés, ce qui l'écarte de l'alerte immédiate. Un titre « junior », « intern »,
   # « graduate » ou « fellowship » n'est jamais pénalisé.
   experience_penalty: 30
+
+ai:
+  # F6, partie IA : résumé en français et champs manquants, sur les nouvelles fiches
+  # seulement. Clés dans les secrets GEMINI_API_KEY, GROQ_API_KEY et NVIDIA_API_KEY ;
+  # un fournisseur sans clé est sauté ; sans aucune clé, les règles suffisent.
+  enabled: true
+  max_calls_per_run: 20
+  timeout_s: 30
+  providers: [gemini, groq, nvidia]
+  # Si un modèle est retiré par le fournisseur, le suivant de la liste est essayé.
+  gemini_models: [gemini-2.5-flash-lite, gemini-2.5-flash]
+  groq_models: [openai/gpt-oss-20b, llama-3.1-8b-instant]
+  nvidia_models: [meta/llama-3.3-70b-instruct, meta/llama-3.1-8b-instruct]

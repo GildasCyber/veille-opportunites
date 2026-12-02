@@ -111,6 +111,7 @@ def opportunity_row(opp: Opportunity, today: date,
         "drapeaux": opp.drapeaux,
         "etat": state_of(opp, today),
         "extrait": clean_text(opp.extrait),
+        "resume": opp.resume,
     }
 
 

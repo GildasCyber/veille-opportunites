@@ -15,7 +15,8 @@ import os
 import re
 from collections.abc import Iterable
 
-SECRET_ENV_VARS = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID")
+SECRET_ENV_VARS = ("TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID", "GEMINI_API_KEY", "GROQ_API_KEY",
+                   "NVIDIA_API_KEY", "RELIEFWEB_APPNAME")
 # Forme d'un token de bot Telegram : 123456789:AAAbbb… (35 caractères après les deux-points).
 TELEGRAM_TOKEN_RE = re.compile(r"(?<!\d)\d{6,12}:[A-Za-z0-9_-]{30,}\b")
 MASK = "***"
