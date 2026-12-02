@@ -19,6 +19,7 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, select_autoescape
 
+from crawler.classify import Rules, classify_domains, domain_text
 from crawler.extract import NATIONALS_ONLY, refresh_eligibility
 from crawler.models import Opportunity
 from crawler.score import EXPIRED, SCAM, apply_score
@@ -151,15 +152,27 @@ def health_row(row: dict[str, Any]) -> dict:
     }
 
 
-def collect(db: Storage, now: datetime,
-            score_cfg: dict[str, Any] | None = None) -> dict[str, Any]:
-    """Données de la page. Avec `score_cfg`, les fiches sont renotées selon les réglages
-    actuels : un changement de `settings.yaml` se voit tout de suite sur la page."""
+def refresh_domains(opp: Opportunity, rules: Rules, registry: dict[str, Any]) -> Opportunity:
+    """Domaines relus avec les mots actuels de `classify.yaml`."""
+    text = f"{opp.titre}\n{opp.extrait}"
+    if src := registry.get(opp.source_id):
+        text = domain_text(text, src)
+    return opp.model_copy(update={"domaines": classify_domains(text, rules)})
+
+
+def collect(db: Storage, now: datetime, score_cfg: dict[str, Any] | None = None,
+            rules: Rules | None = None) -> dict[str, Any]:
+    """Données de la page. Avec `score_cfg` (et `rules`), les fiches sont renotées (et leurs
+    domaines relus) selon les réglages actuels : un changement de `settings.yaml` ou de
+    `classify.yaml` se voit tout de suite sur la page, sans attendre un nouveau passage."""
     today = now.date()
     health = [health_row(r) for r in db.source_health()]
     by_id = {h["id"]: h for h in health}
     known = {registered_domain(h["url"]) for h in health if h["url"]}
     fiches = [refresh_eligibility(o) for o in db.list_opportunities()]
+    if rules is not None:
+        registry = {src.id: src for src in db.get_sources()}
+        fiches = [refresh_domains(o, rules, registry) for o in fiches]
     if score_cfg is not None:
         fiches = [apply_score(o, today, known, score_cfg) for o in fiches]
     opps = [opportunity_row(o, today, by_id) for o in fiches]
@@ -196,7 +209,7 @@ def render(data: dict[str, Any]) -> str:
 
 
 def build_site(db: Storage, out_dir: Path, now: datetime, static_dir: Path | None = None,
-               score_cfg: dict[str, Any] | None = None) -> Path:
+               score_cfg: dict[str, Any] | None = None, rules: Rules | None = None) -> Path:
     """Écrit `index.html` dans `out_dir`, après y avoir copié `static_dir` (page de test…)."""
     out_dir.mkdir(parents=True, exist_ok=True)
     if static_dir and static_dir.is_dir():
@@ -204,5 +217,5 @@ def build_site(db: Storage, out_dir: Path, now: datetime, static_dir: Path | Non
             if item.is_file() and item.suffix in {".html", ".css", ".js", ".png", ".svg"}:
                 shutil.copy2(item, out_dir / item.name)
     index = out_dir / "index.html"
-    index.write_text(render(collect(db, now, score_cfg)), encoding="utf-8")
+    index.write_text(render(collect(db, now, score_cfg, rules)), encoding="utf-8")
     return index

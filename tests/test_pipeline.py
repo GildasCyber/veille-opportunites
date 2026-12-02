@@ -155,14 +155,14 @@ async def test_api_items_filtered_by_trigger_words():
         db.sync_sources([src])
         async with make_client(handler) as client:
             await run(db, SETTINGS, client, tg.notifier(), ["B"], now_fn=lambda: now)
-            jobs["jobs"].append({"title": "Security Fellow", "absolute_url": "u2",
+            jobs["jobs"].append({"title": "Cybersecurity Fellow", "absolute_url": "u2",
                                  "location": {"name": "Remote"}})
             jobs["jobs"].append({"title": "Comptable", "absolute_url": "u3",
                                  "location": {"name": "Paris"}})
             r = await run(db, SETTINGS, client, tg.notifier(), ["B"],
                           now_fn=lambda: now + timedelta(minutes=15))
     assert r.alerts == 1
-    assert "Security Fellow" in tg.messages[0] and "Comptable" not in tg.messages[0]
+    assert "Cybersecurity Fellow" in tg.messages[0] and "Comptable" not in tg.messages[0]
 
 
 # --- v1 : fiches, niveaux d'alerte, une seule alerte par opportunité -------------------

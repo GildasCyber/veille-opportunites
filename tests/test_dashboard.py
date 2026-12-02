@@ -150,3 +150,16 @@ def test_relay_fiche_reserved_to_another_nationality():
 def test_nationality_restriction_state():
     o = opp("n", 60, eligibilite=Eligibility(exclus=["Réservé aux ressortissants : Kenya"]))
     assert state_of(o, NOW.date()) == "non éligible"
+
+
+def test_domains_reread_with_current_words():
+    """Une fiche classée « cyber » avec l'ancien mot « security » est relue sur la page."""
+    from crawler.classify import Rules
+
+    with Storage(":memory:") as db:
+        fill(db)
+        db.save_opportunity(opp("hs", 70, titre="Scholarship in Human Security",
+                                domaines=["cyber"]))
+        data = collect(db, NOW, {}, Rules.load())
+    row = next(o for o in data["opportunities"] if o["titre"].endswith("Human Security"))
+    assert row["domaines"] == ["autre"]

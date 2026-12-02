@@ -158,3 +158,12 @@ def test_old_feed_article_without_deadline_is_stale():
     with_deadline = opp(extrait=old.extrait, date_limite=date(2027, 1, 15))
     assert not compute(with_deadline, TODAY, KNOWN, PROFILE).expired
     assert not compute(old, TODAY, KNOWN, {**PROFILE, "stale_after_days": 0}).expired
+
+
+def test_academic_year_already_started_without_deadline():
+    o = opp(titre="WAHO 2026/2027 Doctoral and Master's Scholarships")
+    r = compute(o, TODAY, KNOWN, PROFILE)
+    assert r.expired and "année universitaire 2026/2027 déjà commencée" in r.flags[0]
+    assert not compute(opp(titre="Bourse 2027-2028"), TODAY, KNOWN, PROFILE).expired
+    later = opp(titre="WAHO 2026/2027 Scholarships", date_limite=date(2027, 1, 10))
+    assert not compute(later, TODAY, KNOWN, PROFILE).expired

@@ -52,3 +52,30 @@ def test_rules_from_dict_accepts_new_words():
     rules = Rules.from_dict({"types": {"Emploi": ["poste"]},
                              "domaines": {"cyber": ["sécurité"]}})
     assert classify_domains("Poste en securite", rules) == ["cyber"]
+
+
+# --- Retour du 2026-12-02 : bourses hors domaine affichées comme « cyber » ou « ia » -----
+
+@pytest.mark.parametrize("text, expected", [
+    ("PhD Scholarship in Global Governance and Human Security", ["autre"]),
+    ("Food security fellowship", ["autre"]),
+    ("Networking opportunities with leaders", ["autre"]),
+    ("Infrastructure finance programme", ["autre"]),
+    ("Information security bootcamp", ["cyber"]),
+    ("ICANN89 Policy Forum Fellowship", ["reseaux"]),
+    ("Türkiye Scholarships: engineering and social sciences", ["informatique"]),
+    # « it » est un pronom anglais, pas « informatique ».
+    ("Apply for it before it closes", ["autre"]),
+])
+def test_domains_without_overly_broad_words(text, expected):
+    assert classify_domains(text, RULES) == expected
+
+
+def test_keyword_search_query_is_not_the_domain():
+    """Un article trouvé en cherchant « cybersecurity » n'est pas pour autant cyber."""
+    kw = make_source(id="kw-k20", organisation="Recherche « cybersecurity »", methode="motcle",
+                     notes="cyber", types=["Toutes"])
+    opp = Opportunity(id="x", titre="WAHO Master's Scholarships in Public Health")
+    assert classify(opp, kw, RULES).domaines == ["autre"]
+    isoc = make_source(organisation="Internet Society (ISOC)", types=["Fellowship / mentorat"])
+    assert classify(opp, isoc, RULES).domaines == ["reseaux"]
