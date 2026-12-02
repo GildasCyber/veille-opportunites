@@ -95,3 +95,10 @@ ai:
   gemini_models: [gemini-2.5-flash-lite, gemini-2.5-flash]
   groq_models: [openai/gpt-oss-20b, llama-3.1-8b-instant]
   nvidia_models: [meta/llama-3.3-70b-instruct, meta/llama-3.1-8b-instruct]
+
+harvest:
+  # Inventaire initial : au premier passage sur chaque source (et une fois pour les
+  # sources déjà suivies), une fiche par offre déjà en ligne, sans alerte. Elles
+  # apparaissent sur le tableau de bord et dans les dates limites du résumé.
+  enabled: true
+  max_items: 30

@@ -142,6 +142,7 @@ class Opportunity(BaseModel):
     raison: str = ""  # détail du score, affiché dans l'alerte
     vu_le: str = ""  # dernière fois que la fiche a été revue sur une source
     resume: str = ""  # résumé en français écrit par l'IA (vide sans IA)
+    origine: str = ""  # « inventaire » : déjà en ligne au premier passage (pas d'alerte)
 
     @property
     def short_id(self) -> str:
