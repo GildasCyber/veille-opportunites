@@ -40,8 +40,10 @@ def collect(db: Storage, now: datetime, score_cfg: dict[str, Any] | None = None)
     digest = Digest()
     today = now.date()
     for opp in db.list_opportunities(statuses=ACTIVE_STATUSES):
-        if alert_level(opp, score_cfg) == "resume" and not db.has_alert(opp.id, "resume") \
-                and not db.has_alert(opp.id, "immediat"):
+        # « immediat » aussi : une fiche bien notée d'un relais ou d'une recherche par
+        # mots-clés n'a pas eu d'alerte immédiate, elle passe par le résumé.
+        if alert_level(opp, score_cfg) in ("resume", "immediat") \
+                and not db.has_alert(opp.id, "resume") and not db.has_alert(opp.id, "immediat"):
             digest.to_review.append(opp)
         if opp.date_limite and today <= opp.date_limite <= today + timedelta(DEADLINE_DAYS) \
                 and alert_level(opp, score_cfg) != "exclu":

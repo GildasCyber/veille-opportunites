@@ -78,6 +78,12 @@ class RunContext:
 
     @property
     def relay_families(self) -> set[str]:
+        """Familles qui relaient sans publier : leur lien cède la place au lien officiel (F8)."""
+        alerts = self.settings.get("alerts", {})
+        return set(alerts.get("relay_families", alerts.get("silent_families", [])))
+
+    @property
+    def silent(self) -> set[str]:
         return set(self.settings.get("alerts", {}).get("silent_families", []))
 
     @property
@@ -195,17 +201,18 @@ def decide_level(opp: Opportunity, source: Source, change: Change, ctx: RunConte
     """Section 6 : niveau d'alerte d'une fiche, avec deux règles en plus du score.
 
     - un passage « fermé → ouvert » sur une source B est toujours immédiat ;
-    - un site relais n'alerte jamais (il sert seulement à mesurer l'avance).
+    - une famille « silencieuse » n'alerte jamais ; une famille « résumé seulement »
+      (sites relais, médias, mots-clés) va au plus au résumé quotidien.
     """
     level = alert_level(opp, ctx.settings.get("score"))
     if level == "exclu":
         return level
-    if source.famille in ctx.relay_families:
+    if source.famille in ctx.silent:
         return "archive"
+    if source.famille in ctx.digest_only:
+        return "resume" if level in ("immediat", "resume") else level
     if source.id in ctx.always_immediate or (change.opened and source.vitesse == "B"):
         return "immediat"
-    if level == "immediat" and source.famille in ctx.digest_only:
-        return "resume"  # la recherche par mots-clés est un filet : jamais d'alerte immédiate
     return level
 
 

@@ -32,6 +32,10 @@ DEFAULTS: dict[str, Any] = {
     "urgency": {"semaine": 20, "mois": 10, "autre": 5},
     "urgency_days": {"semaine": 7, "mois": 30},
     "lookalike_similarity": 85,
+    # Profil (ajout du 2026-12-02, à la demande de l'utilisateur) : priorité à la montée
+    # en compétences, et pas d'alerte immédiate pour un poste qui exige de l'expérience.
+    "type_bonus": {},
+    "experience_penalty": 0,
 }
 
 SCAM = "arnaque"
@@ -56,6 +60,24 @@ RE_GUARANTEED = re.compile(
     r"sélection garantie|emploi garanti|succès garanti",
     re.IGNORECASE)
 RE_YEAR = re.compile(r"\b(20\d\d)\b")
+RE_EXPERIENCE = re.compile(
+    r"\b(?:[2-9]|1\d)\+?\s*(?:-\s*\d+\s*)?(?:years?|yrs?|ans|années)\b(?:\s+of)?[^.\n]{0,40}"
+    r"(?:experience|expérience)|\bsenior\b|\bstaff\b|\bprincipal\b|\blead\b|"
+    r"\b(?:head|director|directeur|directrice|manager)\b|expérience (?:confirmée|significative)|"
+    r"proven (?:track record|experience)|extensive experience",
+    re.IGNORECASE)
+RE_JUNIOR = re.compile(r"\bjunior\b|entry[- ]level|graduate|new grad|débutant|jeune diplômé|"
+                       r"\bintern(?:ship)?\b|\bstage\b|no experience|sans expérience|"
+                       r"fellow(?:ship)?|residency|apprenti", re.IGNORECASE)
+
+
+def experience_required(opp: Opportunity) -> str | None:
+    """Ce qui montre qu'une expérience est exigée (« 5+ years », « Senior »), sinon None."""
+    text = f"{opp.titre}\n{opp.extrait}"
+    if RE_JUNIOR.search(opp.titre):
+        return None
+    m = RE_EXPERIENCE.search(text)
+    return " ".join(m.group(0).split())[:40] if m else None
 
 
 @dataclass
@@ -168,8 +190,14 @@ def compute(opp: Opportunity, today: date, known_domains: Iterable[str] = (),
         (c["cost"][opp.cout], "coût", opp.cout),
         (c["urgency"][urg], "urgence", urg_why),
     ]
+    bonus = int((c["type_bonus"] or {}).get(opp.type, 0))
+    if bonus:
+        parts.append((bonus, "profil", opp.type))
+    if c["experience_penalty"] and (why := experience_required(opp)):
+        parts.append((-abs(int(c["experience_penalty"])), "expérience exigée", why))
     total = max(0, min(100, sum(points for points, _, _ in parts)))
-    reason = " · ".join(f"{label} {points} ({why})" for points, label, why in parts)
+    reason = " · ".join(f"{label} {points:+d} ({why})" if label in ("profil", "expérience exigée")
+                        else f"{label} {points} ({why})" for points, label, why in parts)
     flags = scam_and_expiry_flags(opp, today, known_domains, c["lookalike_similarity"])
     return ScoreResult(total, reason, flags)
 

@@ -287,3 +287,20 @@ async def test_scam_is_saved_with_reason_but_never_alerted():
                           now_fn=lambda: now + timedelta(minutes=15))
         assert (r.alerts, r.excluded) == (0, 1)
         assert db.list_opportunities()[0].drapeaux[0].startswith("arnaque")
+
+
+def test_relay_with_high_score_goes_to_digest_not_immediate():
+    """Les relais (OD, OFA…) arrivent au résumé du matin, jamais en alerte immédiate."""
+    from crawler.classify import Rules
+    from crawler.detect import Change
+    from crawler.models import Opportunity
+    from crawler.pipeline import RunContext, decide_level
+
+    ctx = RunContext({"alerts": {"silent_families": ["Outils de découverte"],
+                                 "digest_only_families": ["Sites relais"]}},
+                     Rules.load(), set(), datetime(2026, 12, 2, tzinfo=UTC))
+    opp = Opportunity(id="r", titre="Bourse cyber", url="https://ex.org/b", score=90)
+    change = Change(first_seen=False, changed=True, added=["Bourse cyber"])
+    assert decide_level(opp, make_source(famille="Sites relais"), change, ctx) == "resume"
+    assert decide_level(opp, make_source(famille="Outils de découverte"), change, ctx) == "archive"
+    assert decide_level(opp, make_source(famille="Bourses"), change, ctx) == "immediat"
