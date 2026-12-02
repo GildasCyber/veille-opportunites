@@ -86,3 +86,23 @@ jobs:
           fi
         env:
           GH_TOKEN: ${{ github.token }}
+      - name: Lancer daily s'il n'a pas tourné aujourd'hui après 6 h 31 UTC
+        # Le planning de GitHub peut ne jamais déclencher daily (constaté le 2026-12-02) :
+        # la chaîne de crawl, elle, tourne toutes les 13 min et sert de filet de sécurité.
+        run: |
+          now=$(date -u +%H%M)
+          if [ "$now" -lt 0631 ]; then
+            echo "Avant 6 h 31 UTC : daily n'est pas encore dû."
+            exit 0
+          fi
+          today=$(date -u +%F)
+          done_today=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily.yml --limit 20 \
+            --json createdAt --jq "[.[] | select(.createdAt >= \"${today}T06:00:00Z\")] | length")
+          if [ "$done_today" = 0 ]; then
+            gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "daily lancé (aucun run aujourd'hui)."
+          else
+            echo "daily a déjà tourné aujourd'hui."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
