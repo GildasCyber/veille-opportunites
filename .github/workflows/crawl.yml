@@ -51,6 +51,8 @@ jobs:
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          # Facultatif : appname ReliefWeb (sans lui, les sources ReliefWeb sont ignorées).
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}
 
       - name: Sauvegarder la base pour le run suivant
         if: always()
@@ -81,6 +83,26 @@ jobs:
             echo "Prochain crawl lancé."
           else
             echo "Un autre crawl est déjà en cours ou en attente : pas de relance."
+          fi
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - name: Lancer daily s'il n'a pas tourné aujourd'hui après 6 h 31 UTC
+        # Le planning de GitHub peut ne jamais déclencher daily (constaté le 2026-12-02) :
+        # la chaîne de crawl, elle, tourne toutes les 13 min et sert de filet de sécurité.
+        run: |
+          now=$(date -u +%H%M)
+          if [ "$now" -lt 0631 ]; then
+            echo "Avant 6 h 31 UTC : daily n'est pas encore dû."
+            exit 0
+          fi
+          today=$(date -u +%F)
+          done_today=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily.yml --limit 20 \
+            --json createdAt --jq "[.[] | select(.createdAt >= \"${today}T06:00:00Z\")] | length")
+          if [ "$done_today" = 0 ]; then
+            gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref main
+            echo "daily lancé (aucun run aujourd'hui)."
+          else
+            echo "daily a déjà tourné aujourd'hui."
           fi
         env:
           GH_TOKEN: ${{ github.token }}

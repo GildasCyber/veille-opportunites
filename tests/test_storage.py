@@ -42,9 +42,13 @@ def test_sync_keywords():
 def test_import_config_command(tmp_path):
     db_path = tmp_path / "veille.db"
     assert main(["--db", str(db_path), "import-config"]) == 0
+    # Toutes les lignes actives du vrai registre sont importées (les inactives non).
+    from crawler import config
+    from crawler.registry import load_keywords, load_sources
+
     with Storage(db_path) as db:
-        assert db.count("sources") >= 70
-        assert db.count("keywords") >= 20
+        assert db.count("sources") == len(load_sources(config.SOURCES_CSV).items) >= 40
+        assert db.count("keywords") == len(load_keywords(config.KEYWORDS_CSV).items) >= 1
 
 
 # --- Fiches (v1) ---------------------------------------------------------------

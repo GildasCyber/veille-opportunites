@@ -63,10 +63,10 @@ def test_daily_revives_the_crawl_chain():
 def test_secrets_come_from_github_secrets_only():
     for name in ("crawl.yml", "daily.yml"):
         run_step = next(s for s in steps(load(name)) if "crawler.main run" in s.get("run", ""))
-        assert run_step["env"] == {
-            "TELEGRAM_BOT_TOKEN": "${{ secrets.TELEGRAM_BOT_TOKEN }}",
-            "TELEGRAM_CHAT_ID": "${{ secrets.TELEGRAM_CHAT_ID }}",
-        }
+        # Chaque variable sensible vient d'un secret du même nom, jamais d'une valeur en clair.
+        assert {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"} <= set(run_step["env"])
+        for key, value in run_step["env"].items():
+            assert value == f"${{{{ secrets.{key} }}}}"
 
 
 def test_only_daily_can_write_to_the_repository():
@@ -78,3 +78,11 @@ def test_only_daily_can_write_to_the_repository():
 def test_daily_sends_the_digest_with_secrets():
     step = next(s for s in steps(load("daily.yml")) if "crawler.main digest" in s.get("run", ""))
     assert step["env"]["TELEGRAM_BOT_TOKEN"] == "${{ secrets.TELEGRAM_BOT_TOKEN }}"
+
+
+def test_crawl_chain_starts_daily_when_github_schedule_is_silent():
+    relaunch = load("crawl.yml")["jobs"]["relaunch"]
+    step = next(s for s in relaunch["steps"] if "daily.yml" in s.get("run", ""))
+    assert "gh workflow run daily.yml" in step["run"]
+    assert "0631" in step["run"]  # pas avant l'heure prévue du résumé
+    assert relaunch["permissions"]["actions"] == "write"

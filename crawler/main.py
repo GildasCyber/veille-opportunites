@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from crawler import __version__, config
+from crawler.collectors.keyword import keyword_sources
 from crawler.http import HttpSettings, PoliteClient
 from crawler.logsafe import setup_logging
 from crawler.notify.digest import send_digest
@@ -81,8 +82,13 @@ def cmd_probe(args: argparse.Namespace) -> int:
     settings = config.load_settings(Path(args.settings))
     loaded = load_sources(Path(args.sources))
     wanted = set(args.source or [])
-    chosen = [s for s in loaded.items
-              if (s.id in wanted) or (not wanted and s.priorite == args.priority)]
+    priorities = {p.strip() for p in args.priority.split(",") if p.strip()}
+    candidates = list(loaded.items)
+    if "motcle" in priorities or any(w.startswith("kw-") for w in wanted):
+        # Les requêtes par mots-clés se testent comme des sources (priorité « motcle »).
+        candidates += keyword_sources(load_keywords(Path(args.keywords)).items, settings)
+    chosen = [s for s in candidates
+              if (s.id in wanted) or (not wanted and s.priorite in priorities)]
     if not chosen:
         log.error("Aucune source à tester (vérifie --source ou --priority)")
         return 2
@@ -131,7 +137,9 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_probe = sub.add_parser("probe", help="tester des sources sans rien enregistrer")
     p_probe.add_argument("--source", action="append", metavar="ID")
-    p_probe.add_argument("--priority", default="v0", help="sans --source : cette priorité")
+    p_probe.add_argument("--priority", default="v0",
+                         help="sans --source : ces priorités, ex. v0,v1 ou motcle")
+    p_probe.add_argument("--keywords", default=str(config.KEYWORDS_CSV))
     p_probe.add_argument("--summary", help="fichier où ajouter le tableau (Markdown)")
     p_probe.add_argument("--sources", default=str(config.SOURCES_CSV))
     p_probe.add_argument("--settings", default=str(config.SETTINGS_YAML))

@@ -1,0 +1,4 @@
+{"apiVersion": "1", "jobs": [
+ {"title": "Security Residency", "location": "San Francisco", "isRemote": true, "isListed": true,
+  "employmentType": "FullTime", "jobUrl": "https://jobs.ashbyhq.com/openai/1"},
+ {"title": "Hidden", "isListed": false, "jobUrl": "https://jobs.ashbyhq.com/openai/2"}]}

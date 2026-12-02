@@ -137,3 +137,17 @@ async def test_network_error_is_reported():
         with pytest.raises(FetchError) as exc:
             await client.get("https://ex.org/a")
     assert exc.value.kind == "reseau"
+
+
+async def test_domain_interval_override(clock):
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(200, text="ok")
+
+    async with make_client(handler, clock, domain_intervals={"slow.org": 15}) as client:
+        await client.get("https://slow.org/a")
+        await client.get("https://slow.org/b")
+        await client.get("https://fast.org/a")
+        await client.get("https://fast.org/b")
+    assert 15 in clock.sleeps and 5 in clock.sleeps

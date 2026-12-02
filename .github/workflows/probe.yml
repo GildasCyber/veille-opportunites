@@ -5,11 +5,11 @@ name: probe
 
 on:
   pull_request:
-    paths: ["config/sources.csv"]
+    paths: ["config/sources.csv", "config/keywords.csv"]
   workflow_dispatch:
     inputs:
       priority:
-        description: "Priorité des sources à tester (v0, v1, v2)"
+        description: "Priorités à tester, séparées par des virgules (v0, v1, v2, motcle)"
         default: "v0"
 
 permissions:
@@ -30,4 +30,5 @@ jobs:
       - name: Tester les sources
         run: python -m crawler.main probe --priority "${PRIORITY}" --summary "$GITHUB_STEP_SUMMARY"
         env:
-          PRIORITY: ${{ inputs.priority || 'v0' }}
+          PRIORITY: ${{ inputs.priority || 'v0,v1' }}
+          RELIEFWEB_APPNAME: ${{ secrets.RELIEFWEB_APPNAME }}

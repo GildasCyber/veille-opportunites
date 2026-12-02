@@ -28,6 +28,9 @@ def fill(db: Storage) -> None:
     db.save_opportunity(opp("high", 90, date_limite=date(2026, 12, 5), statut="alerté"))
     db.save_opportunity(opp("skip", 60, date_limite=date(2026, 12, 3), statut="ignoré"))
     db.save_opportunity(opp("scam", 60, drapeaux=["arnaque : visa garanti"]))
+    db.record_alert("ex", "telegram", "immediat", "2026-11-30T10:00:00+00:00", "high")
+    # Bien notée mais venue d'un relais : pas d'alerte immédiate, donc dans le résumé.
+    db.save_opportunity(opp("relay", 80))
 
 
 def test_collect_sections():
@@ -37,7 +40,7 @@ def test_collect_sections():
         db.save_snapshot(Snapshot("ex", echecs_consecutifs=3, statut="erreur : HTTP 500"))
         db.save_snapshot(Snapshot("ok", echecs_consecutifs=1))
         d = collect(db, NOW)
-        assert [o.id for o in d.to_review] == ["mid2", "mid1"]  # meilleur score d'abord
+        assert [o.id for o in d.to_review] == ["relay", "mid2", "mid1"]  # meilleur d'abord
         assert [o.id for o in d.deadlines] == ["high"]
         assert d.broken == [("ex", 3, "erreur : HTTP 500")]
 
@@ -53,7 +56,7 @@ async def test_send_digest_once_per_fiche():
     with Storage(":memory:") as db:
         fill(db)
         d = await send_digest(db, notifier, NOW)
-        assert len(d.to_review) == 2 and len(sent) == 1
+        assert len(d.to_review) == 3 and len(sent) == 1
         assert "Offre mid2" in sent[0] and "Offre low" not in sent[0]
         d2 = await send_digest(db, notifier, NOW)
         assert d2.to_review == []  # déjà résumées hier

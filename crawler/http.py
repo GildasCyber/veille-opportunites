@@ -66,6 +66,8 @@ class HttpSettings:
     timeout_s: float = 20.0
     max_attempts: int = 3
     backoff_base_s: float = 2.0
+    # Intervalle plus long pour certains sites (ex. une API qui renvoie 429 à 5 s).
+    domain_intervals: dict[str, float] = field(default_factory=dict)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any] | None) -> HttpSettings:
@@ -125,7 +127,8 @@ class PoliteClient:
         host = urlsplit(url).netloc.lower()
         lock = self._host_locks.setdefault(host, asyncio.Lock())
         async with lock:
-            interval = max(self.settings.min_interval_per_domain_s, self._crawl_delay(url))
+            interval = max(self.settings.min_interval_per_domain_s, self._crawl_delay(url),
+                           float(self.settings.domain_intervals.get(host, 0)))
             await self._wait_turn(host, interval)
             self.request_count += 1
             return await self._client.request(method, url, headers=headers or None)

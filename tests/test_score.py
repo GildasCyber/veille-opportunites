@@ -10,7 +10,10 @@ from crawler.score import alert_level, apply_score, compute, lookalike_of
 
 TODAY = date(2026, 12, 1)
 KNOWN = ["microsoft.com", "greenhouse.io", "opportunitydesk.org"]
-CFG = load_settings()["score"]
+# Critères de base du cahier des charges (section 5), sans le bonus de profil.
+CFG = {k: v for k, v in load_settings()["score"].items()
+       if k not in ("type_bonus", "experience_penalty")}
+PROFILE = load_settings()["score"]
 
 
 def opp(**kw) -> Opportunity:
@@ -106,3 +109,39 @@ def test_apply_score_and_alert_levels():
     assert expired.statut == "expiré" and alert_level(expired) == "exclu"
     scam = apply_score(best.model_copy(update={"extrait": "visa garanti"}), TODAY)
     assert alert_level(scam) == "exclu"
+
+
+# --- Profil : monter en compétences d'abord ------------------------------------------
+
+def test_skill_building_types_get_a_bonus_and_jobs_a_malus():
+    base = compute(opp(), TODAY, KNOWN, CFG).score
+    assert compute(opp(type="Formation / bootcamp"), TODAY, KNOWN, PROFILE).score == base + 15
+    r = compute(opp(type="Emploi"), TODAY, KNOWN, PROFILE)
+    assert r.score == base - 15 and "profil -15 (Emploi)" in r.reason
+
+
+@pytest.mark.parametrize("title, extra, penalised", [
+    ("Senior Security Engineer", "", True),
+    ("Security Engineer", "5+ years of experience in detection", True),
+    ("Ingénieur cloud", "3 ans d'expérience minimum", True),
+    ("Engineering Manager, Cloud", "", True),
+    ("Security Engineer", "Remote", False),
+    ("Junior SOC Analyst", "2+ years experience nice to have", False),
+    ("Anthropic Fellows Program, AI Security", "lead researchers", False),
+    ("Security Intern", "", False),
+])
+def test_experience_penalty(title, extra, penalised):
+    o = opp(type="Emploi", titre=title, extrait=extra)
+    r = compute(o, TODAY, KNOWN, PROFILE)
+    assert ("expérience exigée" in r.reason) is penalised
+
+
+def test_senior_job_no_longer_immediate_but_scholarship_is():
+    best = dict(eligibilite=Eligibility(regions=["Afrique"]), domaines=["cyber"], vitesse="B")
+    senior = apply_score(opp(type="Emploi", titre="Senior Security Engineer", **best),
+                         TODAY, KNOWN, PROFILE)
+    assert alert_level(senior, PROFILE) != "immediat"
+    bourse = apply_score(opp(type="Bourse d'études", cout="gratuit", vitesse="A",
+                             eligibilite=Eligibility(regions=["Afrique"]), domaines=["cyber"]),
+                         TODAY, KNOWN, PROFILE)
+    assert bourse.score == 100 and alert_level(bourse, PROFILE) == "immediat"

@@ -7,6 +7,10 @@ http:
   # 3 tentatives avec attente croissante (N6) : 2 s, puis 4 s.
   max_attempts: 3
   backoff_base_s: 2
+  # Sites qui demandent plus d'espacement (secondes entre deux requêtes).
+  # GDELT répond 429 à 5 s depuis les machines partagées de GitHub Actions.
+  domain_intervals:
+    api.gdeltproject.org: 15
   user_agent: "VeilleOpportunitesBot/0.1 (+https://github.com/GildasCyber/veille-opportunites)"
 
 detection:
@@ -20,15 +24,35 @@ detection:
 run:
   # Durée cible d'un run (N2) : on arrête de lancer de nouvelles sources après ce délai.
   time_budget_s: 270
-  # Les sources de ces priorités sont surveillées (les lignes v1/v2 attendent leur version).
-  priorities: [v0]
+  # Les sources de ces priorités sont surveillées (les lignes v2 attendent leur version).
+  priorities: [v0, v1]
 
 alerts:
   # Familles qui ne déclenchent jamais d'alerte : elles servent à découvrir (section 2).
-  silent_families: ["Sites relais", "Outils de découverte"]
+  silent_families: ["Outils de découverte"]
+  # Familles qui relaient sans publier : quand la source officielle publie la même
+  # opportunité, son lien remplace celui du relais (F8), la première détection reste.
+  relay_families: ["Sites relais", "Médias tech africains", "Recherche par mots-clés"]
   # Sources alertées tout de suite à chaque changement, même déjà vu : la page de test
   # du test d'acceptation (une modification = une alerte en moins de 30 min).
   always_immediate: [test-page]
+  # Familles qui alimentent au plus le résumé quotidien, jamais une alerte immédiate :
+  # la recherche par mots-clés est un filet, elle trouve surtout des articles de presse.
+  # Les sites relais (Opportunity Desk, OFA…) publient beaucoup de bourses : leurs fiches vont
+  # au résumé quotidien, sans alerte immédiate (décision de l'utilisateur, 2026-12-02).
+  digest_only_families: ["Recherche par mots-clés", "Médias tech africains", "Sites relais"]
+
+# Recherche par mots-clés (config/keywords.csv), lancée avec les sources C par daily.yml.
+keywords:
+  frequence_min: 1200   # une fois par jour (20 h, pour ne pas rater le run du lendemain)
+  max_per_run: 10       # au plus 10 requêtes par run, les moins récentes d'abord
+  recent_days: 7        # GDELT et Google News : seulement les articles des 7 derniers jours
+  # GDELT refuse les rafales venant de GitHub Actions : 1 requête par run (crawl compris,
+  # toutes les 13 min), soit les 18 requêtes en 4 h environ, chacune une fois par jour.
+  slow_hosts: [api.gdeltproject.org]
+  slow_per_run: 1
+  # Sites relais sous WordPress interrogés par les lignes `wordpress_search`.
+  wordpress_sites: [opportunitydesk.org, www.opportunitiesforafricans.com]
 
 # Poids du score et seuils (F9, section 5). Ajustables avec les retours /ignore et /postule.
 score:
@@ -42,3 +66,19 @@ score:
   # Un domaine qui ressemble à ce point (0 à 100) à celui d'une source connue, sans être
   # le même, est signalé comme imitation.
   lookalike_similarity: 85
+  # Profil : la priorité est de monter en compétences (formations, bourses, certifications,
+  # mentorats, compétitions) ; un emploi compte moins tant qu'on n'a pas d'expérience.
+  # Points ajoutés (ou retirés) selon le type de la fiche ; le total reste entre 0 et 100.
+  type_bonus:
+    "Formation / bootcamp": 15
+    "Certification": 15
+    "Bourse d'études": 15
+    "Fellowship / mentorat": 15
+    "Compétition": 10
+    "Stage": 10
+    "Conférence / événement": 5
+    "Emploi": -15
+  # Poste qui exige de l'expérience (« 5+ years », « Senior », « Manager »…) : points
+  # retirés, ce qui l'écarte de l'alerte immédiate. Un titre « junior », « intern »,
+  # « graduate » ou « fellowship » n'est jamais pénalisé.
+  experience_penalty: 30
