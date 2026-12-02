@@ -69,6 +69,26 @@ score:
   # Article de site relais ou de flux sans date limite, publié il y a plus de N jours :
   # marqué « périmée » (sans doute déjà clos). 0 pour désactiver.
   stale_after_days: 60
+  # Titres d'articles de conseils publiés par les sites relais (« Bourse CSC : voici comment
+  # la décrocher », « 12 sites pour trouver un stage ») : marqués « article », jamais alertés,
+  # masqués sur la page. Expressions régulières, sans distinction de majuscules.
+  article_titles:
+    - '\bguide\b'
+    - '\bastuces?\b'
+    - '\bconseils?\b'
+    - '\bvoici comment\b'
+    - '^(?:comment|pourquoi|décrocher|réussir|trouver|faire|envoyer|ouvrir)\b'
+    - '\bcomment (?:obtenir|décrocher|réussir|trouver|postuler|rédiger|écrire|louer|choisir|reconnaître)\b'
+    - '\bhow to\b'
+    - '\b(?:\d+ )?(?:practical )?tips\b'
+    - '\b\d+ (?:sites|plateformes|erreurs|étapes|questions)\b'
+    - '\bprocédure\b'
+    - '\bcurrently open\b'
+    - '\bdisponibles en (?:janvier|février|mars|avril|mai|juin|juillet|août|septembre|octobre|novembre|décembre)\b'
+    - '\bque choisir\b'
+    - '\bcomparatif\b'
+    - '\bqui peut en bénéficier\b'
+    - '\bles meilleur(?:e)?s\b'
   # Profil : la priorité est de monter en compétences (formations, bourses, certifications,
   # mentorats, compétitions) ; un emploi compte moins tant qu'on n'a pas d'expérience.
   # Points ajoutés (ou retirés) selon le type de la fiche ; le total reste entre 0 et 100.

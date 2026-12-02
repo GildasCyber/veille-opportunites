@@ -394,7 +394,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
        [["mine", "Mes domaines (sans « autre »)"]]);
   fill($("f-fam"), "Toutes les familles", uniq(opps.map(function (o) { return o.famille; })));
   fill($("f-vit"), "Toutes les vitesses", uniq(opps.map(function (o) { return o.vitesse; })));
-  fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "non éligible", "écartée"]);
+  fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "non éligible", "article", "écartée"]);
 
   // Pastilles : raccourcis vers le filtre « type ».
   var chipDefs = [["", "Tout", null], ["@skill", "Monter en compétences", "var(--t-skill)"]].concat(

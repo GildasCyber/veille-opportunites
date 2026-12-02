@@ -22,7 +22,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from crawler.classify import Rules, classify_domains, domain_text
 from crawler.extract import NATIONALS_ONLY, refresh_eligibility
 from crawler.models import Opportunity
-from crawler.score import EXPIRED, SCAM, apply_score
+from crawler.score import ARTICLE, EXPIRED, SCAM, apply_score
 from crawler.storage import Storage
 from crawler.urls import registered_domain
 
@@ -40,14 +40,17 @@ SKILL_TYPES = ["Formation / bootcamp", "Certification", "Bourse d'études",
 
 
 def state_of(opp: Opportunity, today: date) -> str:
-    """« ouverte », « expirée », « non éligible » (réservée à une autre nationalité) ou
-    « écartée » (arnaque), sans révéler les retours privés."""
+    """« ouverte », « expirée », « article » (conseils, pas une offre), « non éligible »
+    (réservée à une autre nationalité) ou « écartée » (arnaque), sans révéler les retours
+    privés."""
     if any(f.startswith(SCAM) for f in opp.drapeaux):
         return "écartée"
     expired = (opp.statut == "expiré" or any(f.startswith(EXPIRED) for f in opp.drapeaux)
                or (opp.date_limite is not None and opp.date_limite < today))
     if expired:
         return "expirée"
+    if any(f.startswith(ARTICLE) for f in opp.drapeaux):
+        return "article"
     if any(x.startswith((NATIONALS_ONLY, "Nationaux uniquement")) for x in opp.eligibilite.exclus):
         return "non éligible"
     return "ouverte"
