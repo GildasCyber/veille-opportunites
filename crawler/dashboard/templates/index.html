@@ -270,6 +270,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
       </label>
       <label class="field">Type <select id="f-type"></select></label>
       <label class="field">Domaine <select id="f-dom"></select></label>
+      <label class="field">Langue <select id="f-lang"></select></label>
       <label class="field">État <select id="f-etat"></select></label>
       <label class="field" id="sort-box">Trier par
         <select id="f-sort">
@@ -382,6 +383,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     "Bourse d'études": "--t-bourse", "Formation / bootcamp": "--t-formation", "Certification": "--t-cert",
     "Fellowship / mentorat": "--t-fellow", "Compétition": "--t-comp", "Stage": "--t-stage", "Emploi": "--t-job"
   };
+  var LANG = {fr: "en français", en: "en anglais"};
   function typeColor(t) { return "var(" + (TYPE_COLOR[t] || "--t-other") + ")"; }
 
   var opps = DATA.opportunities;
@@ -392,6 +394,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   // Par défaut, les fiches hors informatique (domaine « autre » seul) sont masquées.
   fill($("f-dom"), "Tous les domaines", uniq([].concat.apply([], opps.map(function (o) { return o.domaines; }))),
        [["mine", "Mes domaines (sans « autre »)"]]);
+  fill($("f-lang"), "Toutes les langues", [], [["fr", "Français"], ["en", "Anglais"]]);
   fill($("f-fam"), "Toutes les familles", uniq(opps.map(function (o) { return o.famille; })));
   fill($("f-vit"), "Toutes les vitesses", uniq(opps.map(function (o) { return o.vitesse; })));
   fill($("f-etat"), "Tous les états", ["ouverte", "expirée", "non éligible", "article", "écartée"]);
@@ -411,8 +414,8 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
   });
 
   // --- Filtres gardés dans l'adresse de la page ---------------------------------------
-  var FIELDS = {q: "f-q", type: "f-type", dom: "f-dom", fam: "f-fam", vit: "f-vit", etat: "f-etat", score: "f-score", sort: "f-sort"};
-  var DEFAULTS = {q: "", type: "", dom: "mine", fam: "", vit: "", etat: "ouverte", score: "0", sort: "score"};
+  var FIELDS = {q: "f-q", type: "f-type", dom: "f-dom", lang: "f-lang", fam: "f-fam", vit: "f-vit", etat: "f-etat", score: "f-score", sort: "f-sort"};
+  var DEFAULTS = {q: "", type: "", dom: "mine", lang: "", fam: "", vit: "", etat: "ouverte", score: "0", sort: "score"};
 
   function readState() {
     var s = {};
@@ -449,6 +452,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     var s = readState(), q = s.q.trim().toLowerCase(), min = +s.score;
     var out = opps.filter(function (o) {
       if (s.type === "@skill" ? SKILL.indexOf(o.type) < 0 : (s.type && o.type !== s.type)) return false;
+      if (s.lang && o.langue !== s.lang) return false;
       if (s.dom === "mine") { if (o.domaines.length === 1 && o.domaines[0] === "autre") return false; }
       else if (s.dom && o.domaines.indexOf(s.dom) < 0) return false;
       if (s.fam && o.famille !== s.fam) return false;
@@ -539,6 +543,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     if (o.elig.regions.length) tags.appendChild(el("span", {class: "tag", text: o.elig.regions.join(", ")}));
     else if (o.elig.a_distance) tags.appendChild(el("span", {class: "tag", text: "à distance"}));
     o.domaines.forEach(function (d) { tags.appendChild(el("span", {class: "tag", text: d})); });
+    if (LANG[o.langue]) tags.appendChild(el("span", {class: "tag", title: "langue de l'annonce", text: LANG[o.langue]}));
     if (o.etat !== "ouverte") tags.appendChild(el("span", {class: "tag bad", text: o.etat}));
     o.drapeaux.forEach(function (f) { tags.appendChild(el("span", {class: "tag bad", text: f})); });
     var det = el("details", {}, [el("summary", {text: "Détails"})]);

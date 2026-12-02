@@ -129,3 +129,11 @@ harvest:
   # apparaissent sur le tableau de bord et dans les dates limites du résumé.
   enabled: true
   max_items: 30
+
+# Lecture de l'annonce complète (fiches de sites relais et de recherche par mots-clés) :
+# leur flux ne donne que le titre et la date. Une page par fiche, une seule fois, avec la
+# même politesse que pour les sources (robots.txt, 1 requête / 5 s par site).
+articles:
+  enabled: true
+  max_per_run: 8       # les mieux notées d'abord ; les autres au run suivant
+  time_budget_s: 90
