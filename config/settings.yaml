@@ -35,7 +35,7 @@ alerts:
   always_immediate: [test-page]
   # Familles qui alimentent au plus le résumé quotidien, jamais une alerte immédiate :
   # la recherche par mots-clés est un filet, elle trouve surtout des articles de presse.
-  digest_only_families: ["Recherche par mots-clés"]
+  digest_only_families: ["Recherche par mots-clés", "Médias tech africains"]
 
 # Recherche par mots-clés (config/keywords.csv), lancée avec les sources C par daily.yml.
 keywords:

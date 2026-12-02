@@ -33,7 +33,7 @@ outreachy,Outreachy,Open source,Fellowship / mentorat,https://www.outreachy.org/
 lfx,LFX Mentorship,Open source,Fellowship / mentorat,https://mentorship.lfx.linuxfoundation.org/,navigateur,A,1440,v2,oui,Monde,en,,security; cloud,
 devpost,Devpost,Plateformes de compétitions,Compétition,https://devpost.com/hackathons,html,B,180,v0,oui,Monde,en,,online; open,Une API JSON non officielle existe : à évaluer
 lablab,lablab.ai,Plateformes de compétitions,Compétition,https://lablab.ai/event,html,B,360,v1,oui,Monde,en,,AI hackathon,
-mlh,Major League Hacking,Plateformes de compétitions,Compétition; Fellowship / mentorat,https://mlh.io/,html,A,1440,v2,oui,Monde,en,,fellowship; hackathon,
+mlh,Major League Hacking,Plateformes de compétitions,Compétition; Fellowship / mentorat,https://mlh.io/,html,A,1440,v1,oui,Monde,en,,fellowship; hackathon,
 ctftime,CTFtime,Plateformes de compétitions,Compétition,https://ctftime.org/api/v1/events/,api,B,360,v0,oui,Monde,en,,online,API publique des CTF à venir
 kaggle,Kaggle,Plateformes de compétitions,Compétition,https://www.kaggle.com/competitions,api,A,1440,v2,oui,Monde,en,,,"API officielle, clé gratuite"
 zindi,Zindi,Plateformes de compétitions,Compétition,https://zindi.africa/competitions,navigateur,B,360,v1,oui,Afrique,en,,prize; open,
@@ -71,3 +71,8 @@ f5bot,F5Bot,Communautés tech,Toutes,https://f5bot.com/,mail,B,30,v2,oui,Monde,e
 crtsh,crt.sh,Outils de découverte,Toutes,https://crt.sh/,api,C,1440,v2,oui,Monde,en,,careers.; jobs.; recrutement.,Découverte de sous-domaines d'organisations (F12)
 telegram-canaux,Canaux Telegram d'opportunités,Messageries,Toutes,https://t.me/,telegram,B,30,v2,oui,Afrique,fr,,,Liste des canaux publics à constituer ; session Telethon dans GitHub Secrets
 test-page,Page de test du crawler,Test,Toutes,https://gildascyber.github.io/veille-opportunites/test-page.html,html,B,15,v0,oui,Monde,fr,#annonce,ouvert; ouvertes,"Test d'acceptation v0 : modifier docs/test-page.html, alerte attendue en moins de 30 min"
+google-oss-blog,Google Open Source Blog,Open source,Fellowship / mentorat; Compétition,https://opensource.googleblog.com/feeds/posts/default,rss,A,720,v1,oui,Monde,en,,summer of code; GSoC; season of docs; mentor; applications,Annonces GSoC et programmes open source de Google
+vc4a,VC4A (Venture Capital for Africa),Tech africaine,Accélérateur / financement; Compétition,https://vc4a.com/feed/,rss,C,360,v1,oui,Afrique,en,,apply; applications; accelerator; programme; program; call; competition,Programmes d'accélération et concours pour startups africaines
+disrupt-africa,Disrupt Africa,Médias tech africains,Accélérateur / financement; Compétition; Formation / bootcamp,https://disrupt-africa.com/feed/,rss,C,360,v1,oui,Afrique,en,,applications; apply; accelerator; programme; call for; competition; fellowship; bootcamp,Média : au plus le résumé quotidien (alerts.digest_only_families)
+techcabal,TechCabal,Médias tech africains,Accélérateur / financement; Compétition; Formation / bootcamp; Emploi,https://techcabal.com/feed/,rss,C,360,v1,oui,Afrique,en,,applications; apply; accelerator; programme; call for; competition; fellowship; bootcamp,Média : au plus le résumé quotidien (alerts.digest_only_families)
+f6s,F6S — programmes,Tech africaine,Accélérateur / financement; Compétition,https://www.f6s.com/programs,html,C,1440,v1,oui,Monde,en,,Africa; deadline,"Annuaire de programmes ; à vérifier par probe (robots.txt, JavaScript)"
