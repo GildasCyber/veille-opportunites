@@ -18,6 +18,7 @@ from datetime import UTC, datetime
 from typing import Any
 from urllib.parse import urlsplit
 
+from crawler.article import read_articles
 from crawler.classify import Rules, classify
 from crawler.collectors import REGISTRY, get_collector
 from crawler.collectors.base import CollectResult, Item, UnsupportedSource, filter_items
@@ -398,6 +399,8 @@ async def run(
         for task in done:
             if task.exception() is not None:
                 report.errors.append(f"erreur interne : {task.exception()!r}")
+    # Annonces complètes des fiches relais, avant le résumé IA qui s'en sert.
+    await read_articles(db, client, ctx)
     if ctx.ai is not None:
         await summarize_backlog(db, ctx)
     if ai.calls:
