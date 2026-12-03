@@ -98,6 +98,17 @@ CREATE TABLE IF NOT EXISTS state (
     key TEXT PRIMARY KEY,   -- petites valeurs à garder d'un run à l'autre
     value TEXT
 );
+CREATE TABLE IF NOT EXISTS candidates (
+    domaine TEXT PRIMARY KEY,   -- F12 : site cité par les relais, absent du registre
+    url TEXT NOT NULL,          -- lien vu dans une annonce
+    methode TEXT NOT NULL,      -- html, ou api pour un ATS reconnu
+    proposition TEXT NOT NULL,  -- ligne prête à coller dans config/sources.csv
+    exemple TEXT,               -- titre d'une annonce qui le cite
+    mentions INTEGER NOT NULL DEFAULT 1,
+    premiere_vue TEXT NOT NULL,
+    derniere_vue TEXT NOT NULL,
+    annoncee_le TEXT            -- envoyée dans un résumé quotidien
+);
 CREATE TABLE IF NOT EXISTS feedback (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     opportunity_id TEXT NOT NULL,
@@ -322,6 +333,30 @@ class Storage:
         with self.conn:
             self.conn.execute("INSERT INTO feedback (opportunity_id, action, le) VALUES (?, ?, ?)",
                               (opportunity_id, action, at))
+
+    # --- Sources candidates (F12) -------------------------------------------
+
+    def record_candidate(self, domaine: str, url: str, methode: str, proposition: str,
+                         exemple: str, at: str) -> None:
+        """Nouvelle mention d'un site candidat : créé, ou compteur augmenté."""
+        with self.conn:
+            self.conn.execute(
+                "INSERT INTO candidates (domaine, url, methode, proposition, exemple, mentions,"
+                " premiere_vue, derniere_vue) VALUES (?, ?, ?, ?, ?, 1, ?, ?)"
+                " ON CONFLICT(domaine) DO UPDATE SET mentions = mentions + 1,"
+                " derniere_vue = excluded.derniere_vue",
+                (domaine, url, methode, proposition, exemple, at, at))
+
+    def list_candidates(self, exclude: set[str] | None = None) -> list[dict[str, object]]:
+        """Candidats, les plus cités d'abord ; `exclude` : domaines entrés depuis au registre."""
+        rows = self.conn.execute(
+            "SELECT * FROM candidates ORDER BY mentions DESC, premiere_vue").fetchall()
+        return [dict(r) for r in rows if r["domaine"] not in (exclude or set())]
+
+    def mark_candidates_announced(self, domaines: list[str], at: str) -> None:
+        with self.conn:
+            self.conn.executemany("UPDATE candidates SET annoncee_le = ? WHERE domaine = ?",
+                                  [(at, d) for d in domaines])
 
     def get_state(self, key: str) -> str | None:
         row = self.conn.execute("SELECT value FROM state WHERE key = ?", (key,)).fetchone()

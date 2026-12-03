@@ -15,9 +15,13 @@ from __future__ import annotations
 import asyncio
 import logging
 from typing import TYPE_CHECKING, Any
+from urllib.parse import urljoin
+
+from selectolax.lexbor import LexborHTMLParser
 
 from crawler.classify import Rules, classify_domains
 from crawler.detect import extract_zone, normalize_text
+from crawler.discover import discovery_settings, find_candidates, known_ats
 from crawler.extract import (
     EXCERPT_MAX,
     detect_language,
@@ -36,6 +40,8 @@ if TYPE_CHECKING:
 log = logging.getLogger("crawler.run")
 
 READ_KEY = "lu:{}"
+# Fiches lues avant la découverte (F12) : relues une fois, seulement pour leurs liens.
+LINKS_KEY = "liens:{}"
 DEFAULTS: dict[str, Any] = {
     "enabled": True,
     "max_per_run": 8,
@@ -56,6 +62,13 @@ def needs_reading(opp: Opportunity, relay_families: set[str], db: Storage) -> bo
     """Fiche d'un relais ou d'une recherche, avec son propre lien, pas encore lue."""
     return (opp.famille in relay_families and opp.url.startswith(("https://", "http://"))
             and not opp.drapeaux and db.get_state(READ_KEY.format(opp.id)) is None)
+
+
+def needs_links(opp: Opportunity, db: Storage) -> bool:
+    """Annonce déjà lue (avant F12) dont les liens n'ont pas encore été examinés."""
+    read = db.get_state(READ_KEY.format(opp.id))
+    return (read is not None and not read.startswith("échec")
+            and db.get_state(LINKS_KEY.format(opp.id)) is None)
 
 
 def reread(opp: Opportunity, article: str, rules: Rules) -> Opportunity:
@@ -85,10 +98,36 @@ def reread(opp: Opportunity, article: str, rules: Rules) -> Opportunity:
     return opp.model_copy(update=update)
 
 
-async def fetch_article(client: PoliteClient, url: str, cfg: dict[str, Any]) -> str:
+def article_links(html: str, base_url: str, selector: str) -> list[str]:
+    """Liens du corps de l'article (premier élément trouvé dans la liste de repli)."""
+    tree = LexborHTMLParser(html)
+    for candidate in (c.strip() for c in selector.split(",")):
+        node = tree.css_first(candidate)
+        if node is not None:
+            return [urljoin(base_url, a.attributes.get("href") or "")
+                    for a in node.css("a[href]")]
+    return []
+
+
+async def fetch_article(client: PoliteClient, url: str,
+                        cfg: dict[str, Any]) -> tuple[str, list[str]]:
+    """Texte du corps de l'annonce et ses liens (pour la découverte de sources, F12)."""
     result = await client.get(url)
     zone = extract_zone(result.text, None, cfg["selector"])
-    return normalize_text(zone)
+    return normalize_text(zone), article_links(result.text, result.url, cfg["selector"])
+
+
+def discover(db: Storage, opp: Opportunity, links: list[str], known: set[str],
+             ctx: RunContext) -> int:
+    """F12 : les sites cités par l'annonce qui ne sont pas au registre deviennent candidats."""
+    cfg = discovery_settings(ctx.settings)
+    if not cfg["enabled"]:
+        return 0
+    at = ctx.now.isoformat(timespec="seconds")
+    found = find_candidates(links, opp.url, known, cfg["ignore_domains"])
+    for c in found:
+        db.record_candidate(c.domaine, c.url, c.methode, c.csv_line(opp.titre), opp.titre, at)
+    return len(found)
 
 
 async def read_articles(db: Storage, client: PoliteClient, ctx: RunContext) -> int:
@@ -97,20 +136,35 @@ async def read_articles(db: Storage, client: PoliteClient, ctx: RunContext) -> i
     if not cfg["enabled"]:
         return 0
     relays = ctx.relay_families
+    registry = db.get_sources()
+    known = set(ctx.known_domains) | known_ats(s.url for s in registry)
     waiting = [o for o in db.list_opportunities(statuses=OPEN_STATUSES)
                if needs_reading(o, relays, db)]
     waiting.sort(key=lambda o: -o.score)
-    todo = waiting[: int(cfg["max_per_run"])]
+    budget = int(cfg["max_per_run"])
+    todo = waiting[:budget]
+    if len(todo) < budget and discovery_settings(ctx.settings)["enabled"]:
+        # Budget restant : les fiches lues avant la découverte, pour leurs liens seulement.
+        older = [o for o in db.list_opportunities(statuses=OPEN_STATUSES)
+                 if o.famille in relays and needs_links(o, db)]
+        todo += older[: budget - len(todo)]
     done = 0
 
     async def one(opp: Opportunity) -> None:
         nonlocal done
         at = ctx.now.isoformat(timespec="seconds")
+        links_only = db.get_state(READ_KEY.format(opp.id)) is not None
         try:
-            article = await fetch_article(client, opp.url, cfg)
+            article, links = await fetch_article(client, opp.url, cfg)
         except FetchError as exc:
             log.info("Annonce %s non lue : %s", opp.short_id, exc)
-            db.set_state(READ_KEY.format(opp.id), f"échec {at}")
+            db.set_state(LINKS_KEY.format(opp.id), f"échec {at}")
+            if not links_only:
+                db.set_state(READ_KEY.format(opp.id), f"échec {at}")
+            return
+        db.set_state(LINKS_KEY.format(opp.id), at)
+        discover(db, opp, links, known, ctx)
+        if links_only:
             return
         db.set_state(READ_KEY.format(opp.id), at)
         if len(article) < int(cfg["min_chars"]):

@@ -98,3 +98,15 @@ async def test_disabled_and_budget():
         # Les mieux notées d'abord.
         assert db.get_state(READ_KEY.format("opp2" + "0" * 12))
         assert db.get_state(READ_KEY.format("opp0" + "0" * 12)) is None
+
+
+async def test_already_read_fiches_are_fetched_once_more_for_their_links_only():
+    """Fiches lues avant la découverte (F12) : une requête de plus, sans relecture."""
+    site = Site()
+    with Storage(":memory:") as db:
+        db.save_opportunity(relay_opp(resume="Résumé déjà fait."))
+        db.set_state(READ_KEY.format(relay_opp().id), "2026-12-02T10:00:00+00:00")
+        assert await run_reader(db, site) == 0
+        assert db.get_opportunity(relay_opp().id).resume == "Résumé déjà fait."
+        await run_reader(db, site)
+    assert site.paths.count("/sterling-google/") == 1
