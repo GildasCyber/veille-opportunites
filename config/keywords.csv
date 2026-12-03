@@ -83,7 +83,7 @@ k83,stage (informatique OR cybersécurité) Ouagadougou,fr,Stage,cyber,gdelt,oui
 k84,"internship Africa (cybersecurity OR ""software engineering"") graduate",en,Stage,cyber,gdelt,oui
 k85,"(hackathon OR concours) ""innovation numérique"" Afrique",fr,Compétition,informatique,gdelt,oui
 k86,CTF cybersecurity competition Africa,en,Compétition,cyber,gdelt,oui
-k87,"""travel grant"" conference Africa ("artificial intelligence" OR cybersecurity)",en,Conférence / événement,ia,gdelt,oui
+k87,"""travel grant"" conference Africa (""artificial intelligence"" OR cybersecurity)",en,Conférence / événement,ia,gdelt,oui
 k88,"fellowship ""young professionals"" technology Africa",en,Fellowship / mentorat,informatique,gdelt,oui
 k89,"mentorat tech ""Afrique francophone""",fr,Fellowship / mentorat,informatique,gdelt,oui
 k90,"(volontariat OR volunteer) numérique ""Burkina Faso""",fr,Toutes,informatique,gdelt,oui
