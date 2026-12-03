@@ -32,7 +32,8 @@ alerts:
   silent_families: ["Outils de découverte"]
   # Familles qui relaient sans publier : quand la source officielle publie la même
   # opportunité, son lien remplace celui du relais (F8), la première détection reste.
-  relay_families: ["Sites relais", "Médias tech africains", "Recherche par mots-clés"]
+  relay_families: ["Sites relais", "Médias tech africains", "Recherche par mots-clés",
+                   "Presse burkinabè"]
   # Sources alertées tout de suite à chaque changement, même déjà vu : la page de test
   # du test d'acceptation (une modification = une alerte en moins de 30 min).
   always_immediate: [test-page]
