@@ -21,6 +21,9 @@ jobs:
     timeout-minutes: 10
     steps:
       - uses: actions/checkout@v4
+        with:
+          # Le jeton GitHub n'est pas gardé sur le disque : ce job ne pousse rien.
+          persist-credentials: false
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"

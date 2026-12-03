@@ -123,7 +123,7 @@ def opportunity_row(opp: Opportunity, today: date,
         "url": safe_url(opp.url),
         "source": src.get("organisation")
         or ("recherche par mots-clés" if keyword else opp.source_id),
-        "source_url": src.get("url", ""),
+        "source_url": safe_url(src.get("url", "")),
         "langue": opp.langue,
         "elig": {"regions": e.regions, "exclus": e.exclus, "a_distance": e.a_distance,
                  "age_max": e.age_max, "diplome": e.diplome},

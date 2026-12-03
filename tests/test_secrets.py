@@ -68,3 +68,14 @@ def test_no_secret_in_tracked_files():
             continue
         text = path.read_text(encoding="utf-8", errors="ignore")
         assert not token_re.search(text), f"token Telegram trouvé dans {name}"
+
+
+def test_google_alerts_feed_urls_are_masked(monkeypatch):
+    from crawler.logsafe import secrets_from_env
+
+    monkeypatch.setenv("GOOGLE_ALERTS_FEEDS",
+                       "k19=https://www.google.com/alerts/feeds/111/222\nk20=https://x.test/f/3")
+    f = RedactSecrets(secrets_from_env())
+    assert f.redact("échec sur https://www.google.com/alerts/feeds/111/222 (404)") == \
+        f"échec sur {MASK} (404)"
+    assert "x.test/f/3" not in f.redact("https://x.test/f/3")

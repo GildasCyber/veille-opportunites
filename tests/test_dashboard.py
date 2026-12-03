@@ -168,3 +168,13 @@ def test_domains_reread_with_current_words():
 def test_advice_article_state():
     o = opp("g", 44, drapeaux=["article : guide ou conseils, pas une offre (« Guide »)"])
     assert state_of(o, NOW.date()) == "article"
+
+
+def test_page_forbids_external_loads_and_script_links(tmp_path):
+    with Storage(":memory:") as db:
+        fill(db)
+        index = build_site(db, tmp_path / "site", NOW)
+    html = index.read_text(encoding="utf-8")
+    csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html).group(1)
+    assert "default-src 'none'" in csp and "connect-src" not in csp  # aucun envoi de données
+    assert "function webUrl" in html  # seuls les liens http(s) deviennent cliquables

@@ -3,6 +3,9 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
+<!-- Sécurité : la page ne charge rien d'autre que ses polices et n'envoie rien nulle part. -->
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; img-src 'self' data:; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
 <title>Veille opportunités</title>
 <meta name="description" content="Bourses, formations, stages, compétitions et emplois tech accessibles depuis le Burkina Faso, triés par score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -360,7 +363,10 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
     (children || []).forEach(function (c) { if (c) n.appendChild(typeof c === "string" ? document.createTextNode(c) : c); });
     return n;
   }
+  // Seuls les liens web (http, https) sont cliquables, jamais un lien de script venu d'un site.
+  function webUrl(url) { return /^https?:\/\//i.test(url || "") ? url : ""; }
   function link(url, text, cls) {
+    url = webUrl(url);
     return url ? el("a", {href: url, target: "_blank", rel: "noopener noreferrer", text: text, class: cls || ""})
                : el("span", {text: text, class: cls || ""});
   }
@@ -529,7 +535,7 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
       if (g) box.appendChild(el("p", {class: "gist"}, [el("b", {text: "Ce que dit l'annonce : "}), g]));
     }
     if (o.drapeaux.length) box.appendChild(el("p", {class: "warn-line", text: "⚠ " + o.drapeaux.join(" ; ")}));
-    if (o.url) box.appendChild(el("a", {class: "go", href: o.url, target: "_blank", rel: "noopener noreferrer"},
+    if (webUrl(o.url)) box.appendChild(el("a", {class: "go", href: webUrl(o.url), target: "_blank", rel: "noopener noreferrer"},
                                       ["Lire l'annonce complète", " ↗"]));
     return box;
   }

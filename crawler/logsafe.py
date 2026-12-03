@@ -44,8 +44,16 @@ class RedactSecrets(logging.Filter):
         return True
 
 
+# Secret à plusieurs valeurs (« k19=https://… » par ligne) : chaque adresse est masquée.
+MULTI_SECRET_ENV_VARS = ("GOOGLE_ALERTS_FEEDS",)
+
+
 def secrets_from_env() -> list[str]:
-    return [os.environ.get(name, "") for name in SECRET_ENV_VARS]
+    values = [os.environ.get(name, "") for name in SECRET_ENV_VARS]
+    for name in MULTI_SECRET_ENV_VARS:
+        for part in os.environ.get(name, "").replace(",", "\n").splitlines():
+            values.append(part.partition("=")[2].strip() or part.strip())
+    return values
 
 
 def setup_logging(verbose: bool = False) -> None:

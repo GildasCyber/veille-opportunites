@@ -122,3 +122,16 @@ def test_browser_sources_use_preinstalled_chrome():
         assert any(s.get("run") == 'pip install ".[browser]"' for s in all_steps)
         step = next(s for s in all_steps if "crawler.main" in s.get("run", ""))
         assert step["env"]["BROWSER_CHANNEL"] == "chrome"
+
+
+def test_jobs_that_never_push_do_not_keep_the_token():
+    for name in ("ci.yml", "crawl.yml", "pages.yml", "probe.yml"):
+        for job in load(name)["jobs"].values():
+            for step in job.get("steps", []):
+                if step.get("uses", "").startswith("actions/checkout"):
+                    assert step["with"]["persist-credentials"] is False, name
+
+
+def test_dependabot_watches_actions_and_python():
+    cfg = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
+    assert {u["package-ecosystem"] for u in cfg["updates"]} == {"github-actions", "pip"}
