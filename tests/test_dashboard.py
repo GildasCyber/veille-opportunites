@@ -178,3 +178,12 @@ def test_page_forbids_external_loads_and_script_links(tmp_path):
     csp = re.search(r'http-equiv="Content-Security-Policy" content="([^"]+)"', html).group(1)
     assert "default-src 'none'" in csp and "connect-src" not in csp  # aucun envoi de données
     assert "function webUrl" in html  # seuls les liens http(s) deviennent cliquables
+
+
+def test_page_has_inline_favicon(tmp_path):
+    with Storage(":memory:") as db:
+        fill(db)
+        index = build_site(db, tmp_path / "site", NOW)
+    html = index.read_text(encoding="utf-8")
+    icon = re.search(r'<link rel="icon" type="image/svg\+xml" href="([^"]+)"', html)
+    assert icon and icon.group(1).startswith("data:image/svg+xml,")  # aucune requête externe
