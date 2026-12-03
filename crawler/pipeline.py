@@ -20,9 +20,10 @@ from urllib.parse import urlsplit
 
 from crawler.article import read_articles
 from crawler.classify import Rules, classify
-from crawler.collectors import REGISTRY, get_collector
+from crawler.collectors import get_collector, supported_methods
 from crawler.collectors.base import CollectResult, Item, UnsupportedSource, filter_items
 from crawler.collectors.keyword import keyword_settings, keyword_sources
+from crawler.collectors.navigateur import close_browser
 from crawler.dedup import deduplicate
 from crawler.detect import (
     DEFAULT_FALLBACK,
@@ -353,9 +354,10 @@ async def run(
     last = {s.id: _parse_time(snap.verifie_le) if (snap := db.get_snapshot(s.id)) else None
             for s in sources}
     run_cfg = settings.get("run", {})
+    supported = supported_methods()
     due = select_sources(sources, last, now, speeds, run_cfg.get("priorities", ["v0"]),
-                         only=only, force=force, supported=REGISTRY)
-    waiting = sorted({s.methode for s in sources if s.methode not in REGISTRY})
+                         only=only, force=force, supported=supported)
+    waiting = sorted({s.methode for s in sources if s.methode not in supported})
     if waiting:
         log.info("Méthodes sans collecteur pour l'instant (sources ignorées) : %s",
                  ", ".join(waiting))
@@ -399,6 +401,7 @@ async def run(
         for task in done:
             if task.exception() is not None:
                 report.errors.append(f"erreur interne : {task.exception()!r}")
+    await close_browser()
     # Annonces complètes des fiches relais, avant le résumé IA qui s'en sert.
     await read_articles(db, client, ctx)
     if ctx.ai is not None:

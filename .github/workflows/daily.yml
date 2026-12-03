@@ -30,7 +30,8 @@ jobs:
           python-version: "3.12"
           cache: pip
           cache-dependency-path: pyproject.toml
-      - run: pip install .
+      # Avec Playwright pour les sources `navigateur` (Chrome est déjà sur la machine).
+      - run: pip install ".[browser]"
 
       - name: Restaurer la base du run précédent
         uses: actions/cache/restore@v4
@@ -42,6 +43,8 @@ jobs:
       - name: Vérifier les sources A et C, et les mots-clés
         run: python -m crawler.main run --speeds A,C ${{ inputs.force && '--force' || '' }}
         env:
+          # Sources `navigateur` : le Chrome préinstallé de GitHub, rien à télécharger.
+          BROWSER_CHANNEL: chrome
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
           TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
           # Facultatif : appname ReliefWeb (sans lui, les sources ReliefWeb sont ignorées).

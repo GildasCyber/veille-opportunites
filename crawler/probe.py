@@ -12,6 +12,7 @@ from typing import Any
 
 from crawler.collectors import get_collector
 from crawler.collectors.base import UnsupportedSource
+from crawler.collectors.navigateur import close_browser
 from crawler.http import FetchError, NotModified, PoliteClient
 from crawler.models import Source
 from crawler.pipeline import build_text
@@ -46,7 +47,10 @@ async def probe_source(source: Source, client: PoliteClient,
 
 async def probe(sources: list[Source], client: PoliteClient,
                 settings: dict[str, Any]) -> list[ProbeResult]:
-    return list(await asyncio.gather(*(probe_source(s, client, settings) for s in sources)))
+    try:
+        return list(await asyncio.gather(*(probe_source(s, client, settings) for s in sources)))
+    finally:
+        await close_browser()
 
 
 def to_markdown(results: list[ProbeResult]) -> str:
