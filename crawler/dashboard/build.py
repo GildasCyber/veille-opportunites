@@ -22,11 +22,13 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 from crawler.classify import Rules, classify_domains, domain_text
 from crawler.extract import NATIONALS_ONLY, refresh_eligibility
 from crawler.models import Opportunity
+from crawler.notify.digest import registry_keys
 from crawler.score import ARTICLE, EXPIRED, SCAM, apply_score
 from crawler.storage import Storage
 from crawler.urls import registered_domain
 
 TEMPLATES = Path(__file__).parent / "templates"
+CANDIDATES_SHOWN = 30  # sources candidates (F12) dans l'onglet Sources
 EXCERPT_MAX = 3000  # texte complet dans « Détails » : moins besoin d'ouvrir le lien
 RE_SCORE_PART = re.compile(r"^(.+?) ([+-]?\d+) \((.*)\)$")
 
@@ -187,6 +189,11 @@ def collect(db: Storage, now: datetime, score_cfg: dict[str, Any] | None = None,
         "today": today.isoformat(),
         "opportunities": opps,
         "sources": health,
+        "candidates": [
+            {"domaine": c["domaine"], "url": safe_url(str(c["url"])), "methode": c["methode"],
+             "mentions": c["mentions"], "exemple": c["exemple"] or "",
+             "proposition": c["proposition"], "premiere_vue": str(c["premiere_vue"])[:10]}
+            for c in db.list_candidates(registry_keys(db))[:CANDIDATES_SHOWN]],
         "types": types,
         "skill_types": SKILL_TYPES,
         "counts": {

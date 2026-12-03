@@ -205,6 +205,9 @@ main { min-width: 0; }
 .led { width: 9px; height: 9px; border-radius: 50%; flex: none; background: var(--faint); }
 .led.ok { background: var(--good); } .led.warn { background: var(--warn); } .led.bad { background: var(--bad); }
 .src .meta { color: var(--muted); font-size: .8rem; margin-top: 4px; overflow-wrap: anywhere; }
+.cand-title { font-size: 1.05rem; margin: 28px 0 4px; }
+.cand-help { color: var(--muted); font-size: .85rem; margin: 0 0 12px; }
+.src code.line { display: block; margin-top: 8px; font-size: .72rem; padding: 6px 8px; border-radius: 8px; background: var(--bg); border: 1px solid var(--border); overflow-wrap: anywhere; user-select: all; }
 .src .err { color: var(--bad); font-size: .8rem; margin-top: 6px; overflow-wrap: anywhere; }
 
 footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 16px; border-top: 1px solid var(--border); }
@@ -309,6 +312,11 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
       <button class="chip" id="src-problems" type="button" aria-pressed="false">Seulement les problèmes</button>
     </div>
     <div class="src-grid" id="sources"></div>
+    <div id="cand-box" hidden>
+      <h2 class="cand-title">Sources à ajouter ?</h2>
+      <p class="cand-help">Sites cités dans les annonces des sites relais, pas encore suivis. Pour en suivre un, copie sa ligne dans <code>config/sources.csv</code> (famille et types à préciser).</p>
+      <div class="src-grid" id="candidates"></div>
+    </div>
   </section>
 
   <footer>
@@ -612,6 +620,18 @@ footer { color: var(--faint); font-size: .8rem; margin-top: 40px; padding-top: 1
       ]));
     });
     $("src-count").textContent = plural(rows.length, "source") + " affichée" + (rows.length > 1 ? "s" : "");
+    var cands = DATA.candidates || [], cbox = $("candidates");
+    $("cand-box").hidden = !cands.length;
+    cbox.innerHTML = "";
+    cands.forEach(function (c) {
+      cbox.appendChild(el("div", {class: "src"}, [
+        el("div", {class: "src-head"}, [link(c.url, c.domaine, "name")]),
+        el("div", {class: "meta", text: [plural(c.mentions, "mention"), c.methode === "api" ? "plateforme de recrutement (API)" : "page web",
+          "vue le " + fmtDate(c.premiere_vue)].join(" · ")}),
+        c.exemple ? el("div", {class: "meta", text: "ex. « " + c.exemple + " »"}) : null,
+        el("code", {class: "line", text: c.proposition})
+      ]));
+    });
   }
 
   function update(resetPaging) {

@@ -140,3 +140,11 @@ articles:
   enabled: true
   max_per_run: 8       # les mieux notées d'abord ; les autres au run suivant
   time_budget_s: 90
+
+# Découverte de sources candidates (F12) : les sites cités par les annonces lues en entier,
+# absents du registre, sont proposés (résumé quotidien et onglet Sources), jamais ajoutés
+# seuls. Réseaux sociaux et raccourcisseurs sont déjà ignorés ; ajouter ici d'autres
+# domaines à ne jamais proposer.
+discovery:
+  enabled: true
+  ignore_domains: []
