@@ -46,7 +46,7 @@ jobs:
       - run: pip install .
 
       - name: Restaurer la dernière base (lecture seule)
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/veille.db
           key: veille-db-pages-${{ github.run_id }}

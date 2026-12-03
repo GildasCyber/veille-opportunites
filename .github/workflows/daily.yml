@@ -34,7 +34,7 @@ jobs:
       - run: pip install ".[browser]"
 
       - name: Restaurer la base du run précédent
-        uses: actions/cache/restore@v4
+        uses: actions/cache/restore@v6
         with:
           path: data/veille.db
           key: veille-db-${{ github.run_id }}-${{ github.run_attempt }}
@@ -65,7 +65,7 @@ jobs:
 
       - name: Sauvegarder la base pour le run suivant
         if: always()
-        uses: actions/cache/save@v4
+        uses: actions/cache/save@v6
         with:
           path: data/veille.db
           key: veille-db-${{ github.run_id }}-${{ github.run_attempt }}
