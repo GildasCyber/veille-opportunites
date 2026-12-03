@@ -51,3 +51,39 @@ k51,bourse gouvernement chinois,fr,Bourse d'études,informatique,wordpress_searc
 k52,Chinese Government Scholarship 2027,en,Bourse d'études,informatique,wordpress_search,oui
 k53,bourses chinoises Burkina Faso,fr,Bourse d'études,informatique,gdelt,oui
 k54,CSC scholarship computer science 2027,en,Bourse d'études,informatique,gdelt,oui
+k55,bourse sourcecountry:UV,fr,Bourse d'études,informatique,gdelt,oui
+k56,"""appel à candidatures"" formation sourcecountry:UV",fr,Formation / bootcamp,informatique,gdelt,oui
+k57,"scholarship ""international students"" sourcecountry:CH",en,Bourse d'études,informatique,gdelt,oui
+k58,"""fully funded"" scholarship ""Burkina Faso"" 2027",en,Bourse d'études,informatique,google_alerts,oui
+k59,"""bourse entièrement financée"" 2027 master OR doctorat",fr,Bourse d'études,informatique,google_alerts,oui
+k60,"""Chinese Government Scholarship"" 2027 Africa",en,Bourse d'études,informatique,google_alerts,oui
+k61,"""bourse du gouvernement chinois"" 2027",fr,Bourse d'études,informatique,google_alerts,oui
+k62,"""CSC scholarship"" ""computer science"" OR cybersecurity 2027",en,Bourse d'études,cyber,google_alerts,oui
+k63,"""appel à candidatures"" bourse ""Burkina Faso""",fr,Bourse d'études,informatique,google_alerts,oui
+k64,"bourses ""étudiants burkinabè""",fr,Bourse d'études,informatique,google_alerts,oui
+k65,"scholarship ""African students"" cybersecurity OR ""computer science"" 2027",en,Bourse d'études,cyber,google_alerts,oui
+k66,"master cybersécurité bourse ""étudiants africains""",fr,Bourse d'études,cyber,google_alerts,oui
+k67,"site:edu.cn scholarship ""international students"" 2027",en,Bourse d'études,informatique,google_alerts,oui
+k68,"""Mastercard Foundation Scholars"" 2027 application",en,Bourse d'études,informatique,google_alerts,oui
+k69,"""MEXT scholarship"" OR ""GKS scholarship"" OR ""Türkiye Burslari"" 2027",en,Bourse d'études,informatique,google_alerts,oui
+k70,"""Erasmus Mundus"" cybersecurity OR ""data science"" OR ""artificial intelligence"" 2027",en,Bourse d'études,cyber,google_alerts,oui
+k71,"AMCI bourse 2027 OR ""bourses marocaines""",fr,Bourse d'études,informatique,google_alerts,oui
+k72,"""formation gratuite"" OR ""free training"" cybersécurité OR cybersecurity Afrique certification",fr,Formation / bootcamp,cyber,google_alerts,oui
+k73,"site:gov.bf bourse OR ""appel à candidatures""",fr,Bourse d'études,informatique,google_alerts,oui
+k74,"fellowship ""Burkina Faso"" 2027 -job -emploi",en,Fellowship / mentorat,informatique,google_alerts,oui
+k75,"""PhD scholarship"" OR ""bourse de doctorat"" cybersecurity Africa 2027",en,Bourse d'études,cyber,google_alerts,oui
+k76,"""appel à projets"" OR ""appel à candidatures"" startup OR innovation ""Burkina Faso""",fr,Accélérateur / financement,informatique,google_alerts,oui
+k77,"grant OR ""seed funding"" African tech startups 2027 ""applications open""",en,Accélérateur / financement,informatique,google_alerts,oui
+k78,"accelerator OR incubator Africa ""call for applications"" 2027 -job",en,Accélérateur / financement,informatique,google_alerts,oui
+k79,"""subvention"" OR ""financement"" jeunes entrepreneurs numérique Afrique de l'Ouest",fr,Accélérateur / financement,informatique,google_alerts,oui
+k80,"""formation gratuite"" numérique OR informatique ""Burkina Faso""",fr,Formation / bootcamp,informatique,google_alerts,oui
+k81,"""free bootcamp"" OR ""free training"" cloud OR AI OR cybersecurity Africa 2027",en,Formation / bootcamp,informatique,google_alerts,oui
+k82,"""free certification"" OR ""exam voucher"" AWS OR Azure OR Cisco OR CompTIA Africa",en,Certification,cloud,google_alerts,oui
+k83,"""stage"" informatique OR cybersécurité Ouagadougou",fr,Stage,cyber,google_alerts,oui
+k84,"internship ""Africa"" cybersecurity OR ""software engineering"" ""no experience"" OR graduate 2027",en,Stage,cyber,google_alerts,oui
+k85,"hackathon OR ""concours"" innovation numérique Burkina OR ""Afrique de l'Ouest"" 2027",fr,Compétition,informatique,google_alerts,oui
+k86,"CTF cybersecurity competition Africa 2027 registration",en,Compétition,cyber,google_alerts,oui
+k87,"""travel grant"" OR ""fully funded"" conference Africa AI OR cybersecurity 2027",en,Conférence / événement,ia,google_alerts,oui
+k88,"fellowship ""early career"" OR ""young professionals"" technology Africa 2027",en,Fellowship / mentorat,informatique,google_alerts,oui
+k89,"""programme de mentorat"" OR mentorship tech ""Afrique francophone""",fr,Fellowship / mentorat,informatique,google_alerts,oui
+k90,"""volontariat"" OR ""volunteer"" ICT OR numérique ""Burkina Faso"" UNV OR ONG",fr,Toutes,informatique,google_alerts,oui

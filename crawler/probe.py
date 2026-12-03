@@ -60,3 +60,16 @@ def to_markdown(results: list[ProbeResult]) -> str:
         preview = r.preview.replace("|", "\\|")
         rows.append(f"| `{r.source_id}` | {mark} {r.status} | {r.lines} | {preview} |")
     return "\n".join(rows)
+
+
+def to_annotation(results: list[ProbeResult]) -> str:
+    """Une seule annotation GitHub avec tous les résultats : lisible par l'API des checks,
+    même quand le résumé du run (GITHUB_STEP_SUMMARY) ne l'est pas."""
+    ok = sum(r.ok for r in results)
+    lines = [f"{ok}/{len(results)} sources OK"]
+    lines += [f"{'OK' if r.ok else 'ÉCHEC'} {r.source_id} : {r.status} ({r.lines} lignes)"
+              for r in results]
+    body = "\n".join(lines)
+    # Échappement imposé par GitHub pour les commandes de workflow.
+    body = body.replace("%", "%25").replace("\r", "%0D").replace("\n", "%0A")
+    return f"::notice title=Probe des sources::{body}"

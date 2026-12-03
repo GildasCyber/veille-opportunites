@@ -5,6 +5,7 @@ from __future__ import annotations
 import argparse
 import asyncio
 import logging
+import os
 import sys
 from datetime import UTC, datetime
 from pathlib import Path
@@ -19,7 +20,7 @@ from crawler.notify.digest import send_digest
 from crawler.notify.feedback import read_feedback
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
-from crawler.probe import probe, to_markdown
+from crawler.probe import probe, to_annotation, to_markdown
 from crawler.registry import load_keywords, load_sources
 from crawler.storage import Storage
 
@@ -116,6 +117,8 @@ def cmd_probe(args: argparse.Namespace) -> int:
     results = asyncio.run(go())
     report = to_markdown(results)
     print(report)
+    if os.environ.get("GITHUB_ACTIONS") == "true":
+        print(to_annotation(results))
     if args.summary:
         with open(args.summary, "a", encoding="utf-8") as f:
             f.write("## Test des sources\n\n" + report + "\n")
