@@ -30,3 +30,11 @@ async def test_probe_empty_page_is_an_error():
     async with make_client(handler) as client:
         (r,) = await probe([make_source()], client, {})
     assert not r.ok and r.status == "zone utile vide"
+
+
+def test_annotation_lists_every_result_on_one_line():
+    from crawler.probe import ProbeResult, to_annotation
+
+    text = to_annotation([ProbeResult("a", True, "ok", 3), ProbeResult("b", False, "HTTP 403")])
+    assert text.startswith("::notice title=Probe des sources::1/2 sources OK%0A")
+    assert "ÉCHEC b : HTTP 403 (0 lignes)" in text and "\n" not in text

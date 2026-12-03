@@ -33,7 +33,7 @@ alerts:
   # Familles qui relaient sans publier : quand la source officielle publie la même
   # opportunité, son lien remplace celui du relais (F8), la première détection reste.
   relay_families: ["Sites relais", "Médias tech africains", "Recherche par mots-clés",
-                   "Presse burkinabè"]
+                   "Presse burkinabè", "Canaux Telegram"]
   # Sources alertées tout de suite à chaque changement, même déjà vu : la page de test
   # du test d'acceptation (une modification = une alerte en moins de 30 min).
   always_immediate: [test-page]
@@ -41,7 +41,8 @@ alerts:
   # la recherche par mots-clés est un filet, elle trouve surtout des articles de presse.
   # Les sites relais (Opportunity Desk, OFA…) publient beaucoup de bourses : leurs fiches vont
   # au résumé quotidien, sans alerte immédiate (décision de l'utilisateur, 2026-12-02).
-  digest_only_families: ["Recherche par mots-clés", "Médias tech africains", "Sites relais"]
+  digest_only_families: ["Recherche par mots-clés", "Médias tech africains", "Sites relais",
+                         "Canaux Telegram"]
 
 # Recherche par mots-clés (config/keywords.csv), lancée avec les sources C par daily.yml.
 keywords:

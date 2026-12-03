@@ -7,7 +7,8 @@ opportunités, et la surveiller directement donne l'information avant les relais
 
 Un lien vers une plateforme de recrutement connue (Greenhouse, Lever, Ashby, Recruitee,
 Workable) devient directement une proposition `api`, la plus fiable ; sinon une
-proposition `html` sur la page citée.
+proposition `html` sur la page citée. Un lien vers un canal Telegram public devient une
+proposition `telegram` (page t.me/s/<canal>, lue sans compte).
 
 Rien n'est ajouté tout seul : chaque candidat est proposé avec une ligne prête à coller
 dans `config/sources.csv` (résumé quotidien et onglet Sources du tableau de bord). C'est
@@ -60,9 +61,10 @@ class Candidate:
         """Ligne prête pour config/sources.csv (famille et types à préciser)."""
         sid = re.sub(r"[^a-z0-9]+", "-", self.domaine.lower()).strip("-")[:40]
         # Un compte ATS a son propre nom ; une page web prend le titre de l'annonce.
-        label = self.domaine.split(":", 1)[1].title() if self.methode == "api" else title
+        label = self.domaine.split(":", 1)[1].title() if ":" in self.domaine else title
         org = re.sub(r"[,\"\n]", " ", label)[:60].strip() or self.domaine
-        vitesse, freq = ("B", 60) if self.methode == "api" else ("A", 1440)
+        vitesse, freq = {"api": ("B", 60), "telegram": ("C", 360)}.get(self.methode,
+                                                                      ("A", 1440))
         return (f"{sid},{org},À classer,Toutes,{self.url_source},{self.methode},{vitesse},"
                 f"{freq},v1,oui,Monde,en,,,Proposée par la découverte (F12)")
 
@@ -82,6 +84,21 @@ def ats_candidate(url: str) -> Candidate | None:
                 return None
             return Candidate(f"{platform}:{name.lower()}", url, "api", api.format(name))
     return None
+
+
+RE_TELEGRAM = re.compile(r"^(?:t\.me|telegram\.me)/(?:s/)?([A-Za-z][A-Za-z0-9_]{3,63})/?$", re.I)
+# Chemins de t.me qui ne sont pas des canaux (partage, invitations, liens de bots…).
+TELEGRAM_NOT_CHANNELS = {"share", "joinchat", "addstickers", "proxy", "socks", "iv", "login"}
+
+
+def telegram_candidate(url: str) -> Candidate | None:
+    """Lien vers un canal Telegram public : proposé avec la méthode `telegram` (F12)."""
+    parts = urlsplit(url)
+    m = RE_TELEGRAM.match(f"{parts.netloc.lower().removeprefix('www.')}{parts.path}")
+    if not m or m.group(1).lower() in TELEGRAM_NOT_CHANNELS or m.group(1).lower().endswith("bot"):
+        return None
+    name = m.group(1)
+    return Candidate(f"telegram:{name.lower()}", url, "telegram", f"https://t.me/s/{name}")
 
 
 def clean_link(url: str) -> str:
@@ -104,7 +121,7 @@ def find_candidates(links: Iterable[str], page_url: str, known_domains: set[str]
         if not link.startswith(("https://", "http://")):
             continue
         link = clean_link(link)
-        if ats := ats_candidate(link):
+        if ats := ats_candidate(link) or telegram_candidate(link):
             if ats.domaine not in known_domains:
                 found.setdefault(ats.domaine, ats)
             continue
@@ -131,4 +148,6 @@ def known_ats(source_urls: Iterable[str]) -> set[str]:
             out.add(f"workable:{path[-1].lower()}")
         elif host.endswith(".recruitee.com"):
             out.add(f"recruitee:{host.split('.')[0]}")
+        elif host in {"t.me", "telegram.me"} and path and path[-1]:
+            out.add(f"telegram:{path[-1].lower()}")
     return out

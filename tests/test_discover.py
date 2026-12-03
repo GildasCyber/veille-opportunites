@@ -101,3 +101,17 @@ def test_discovery_can_be_disabled():
     with Storage(":memory:") as db:
         assert discover(db, opp(), LINKS, set(), ctx) == 0
         assert db.list_candidates() == []
+
+
+def test_telegram_channel_links_become_telegram_candidates():
+    from crawler.discover import find_candidates, known_ats, telegram_candidate
+
+    links = ["https://t.me/bourses_afrique", "https://t.me/share/url?url=x",
+             "https://t.me/MonBot", "https://t.me/haminhappy"]
+    known = known_ats(["https://t.me/s/haminhappy"])
+    found = find_candidates(links, "https://relais.example/post", known)
+    assert [c.domaine for c in found] == ["telegram:bourses_afrique"]
+    cand = found[0]
+    assert cand.methode == "telegram" and cand.url_source == "https://t.me/s/bourses_afrique"
+    assert ",telegram,C,360," in cand.csv_line("Titre")
+    assert telegram_candidate("https://example.org/canal") is None
