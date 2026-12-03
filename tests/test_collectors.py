@@ -25,7 +25,7 @@ def test_v0_methods_are_registered():
 
 def test_unknown_method_raises():
     with pytest.raises(UnsupportedSource):
-        get_collector("navigateur")
+        get_collector("mail")
 
 
 async def test_html_returns_raw_page():

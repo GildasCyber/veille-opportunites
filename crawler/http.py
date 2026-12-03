@@ -178,6 +178,19 @@ class PoliteClient:
         parser = await self._robots_for(url)
         return parser is None or parser.can_fetch(self.settings.user_agent, url)
 
+    async def polite_turn(self, url: str) -> None:
+        """Pour un collecteur qui charge la page lui-même (navigateur) : vérifie robots.txt
+        et attend son tour sur le domaine, comme pour une requête ordinaire."""
+        if not await self.allowed(url):
+            raise FetchError("robots", f"interdit par robots.txt : {url}")
+        host = urlsplit(url).netloc.lower()
+        lock = self._host_locks.setdefault(host, asyncio.Lock())
+        async with lock:
+            interval = max(self.settings.min_interval_per_domain_s, self._crawl_delay(url),
+                           float(self.settings.domain_intervals.get(host, 0)))
+            await self._wait_turn(host, interval)
+            self.request_count += 1
+
     # --- Requête publique --------------------------------------------------
 
     async def get(self, url: str, headers: dict[str, str] | None = None) -> FetchResult:

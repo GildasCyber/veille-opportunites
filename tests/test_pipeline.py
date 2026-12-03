@@ -99,7 +99,7 @@ async def test_error_counts_failures_and_does_not_stop_others():
 async def test_method_without_collector_waits_quietly():
     site, tg = FakeSite(page("x")), Telegram()
     with Storage(":memory:") as db:
-        db.sync_sources([make_source(methode="navigateur")])
+        db.sync_sources([make_source(methode="mail")])
         r = await run_once(db, site, tg, datetime.now(UTC))
         assert r.checked == 0 and r.errors == []
         # Vérifiée à la main (--source), elle donne un message clair au lieu de planter.

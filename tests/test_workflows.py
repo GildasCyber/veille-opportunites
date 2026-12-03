@@ -63,12 +63,19 @@ def test_daily_revives_the_crawl_chain():
     assert any("gh workflow run crawl.yml" in s.get("run", "") for s in steps(load("daily.yml")))
 
 
+# Variables d'environnement qui ne sont pas des secrets (navigateur à utiliser).
+PUBLIC_SETTINGS = {"BROWSER_CHANNEL"}
+
+
 def test_secrets_come_from_github_secrets_only():
     for name in ("crawl.yml", "daily.yml"):
         run_step = next(s for s in steps(load(name)) if "crawler.main run" in s.get("run", ""))
         # Chaque variable sensible vient d'un secret du même nom, jamais d'une valeur en clair.
         assert {"TELEGRAM_BOT_TOKEN", "TELEGRAM_CHAT_ID"} <= set(run_step["env"])
         for key, value in run_step["env"].items():
+            if key in PUBLIC_SETTINGS:  # réglage public, pas un secret
+                assert "secrets." not in str(value)
+                continue
             assert value == f"${{{{ secrets.{key} }}}}"
 
 
@@ -107,3 +114,11 @@ def test_pages_workflow_never_breaks_the_crawl():
     assert "secrets" not in json.dumps(data)
     # La page de test (docs/) est republiée dès qu'elle change sur main.
     assert data["on"]["push"]["paths"] == ["docs/**"]
+
+
+def test_browser_sources_use_preinstalled_chrome():
+    for name in ("crawl.yml", "daily.yml", "probe.yml"):
+        all_steps = steps(load(name))
+        assert any(s.get("run") == 'pip install ".[browser]"' for s in all_steps)
+        step = next(s for s in all_steps if "crawler.main" in s.get("run", ""))
+        assert step["env"]["BROWSER_CHANNEL"] == "chrome"
