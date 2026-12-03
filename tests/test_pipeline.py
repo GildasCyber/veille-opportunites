@@ -396,3 +396,22 @@ async def test_ai_budget_left_summarizes_backlog():
                         transport=httpx.MockTransport(ai_handler))
         await run_once(db, site, tg, now + timedelta(minutes=40), ai=ai)
         assert db.list_opportunities()[0].resume == "Résumé tardif."
+
+
+def test_new_summary_prompt_redoes_old_summaries_once():
+    from crawler.models import Opportunity
+    from crawler.pipeline import SUMMARY_VERSION_KEY, refresh_summary_version
+
+    with Storage(":memory:") as db:
+        db.sync_sources([make_source(id="ex")])
+        db.save_opportunity(Opportunity(id="o1", titre="Bourse", organisation="X",
+                                        url="https://x.test/b", source_id="ex",
+                                        premiere_detection="2026-12-01T08:00:00+00:00",
+                                        premiere_source="ex", vu_le="2026-12-01T08:00:00+00:00",
+                                        resume="Ancien résumé trop court."))
+        assert refresh_summary_version(db) == 1
+        assert db.list_opportunities()[0].resume == ""
+        assert db.get_state(SUMMARY_VERSION_KEY)
+        db.save_opportunity(db.list_opportunities()[0].model_copy(update={"resume": "Nouveau."}))
+        assert refresh_summary_version(db) == 0  # une seule fois
+        assert db.list_opportunities()[0].resume == "Nouveau."

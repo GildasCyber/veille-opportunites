@@ -42,7 +42,7 @@ from crawler.extract import (
     candidates_from_items,
     extract,
 )
-from crawler.extract_ai import AIEnricher
+from crawler.extract_ai import SUMMARY_VERSION, AIEnricher
 from crawler.http import FetchError, NotModified, PoliteClient, Validators
 from crawler.models import Opportunity, Source
 from crawler.notify.telegram import TelegramError, TelegramNotifier, format_opportunity
@@ -247,6 +247,27 @@ async def harvest(source: Source, result: CollectResult, text: str, db: Storage,
     log.info("%s : inventaire initial, %d fiches (sans alerte)", source.id, len(candidates))
 
 
+# Version de la consigne de résumé utilisée pour les résumés en base.
+SUMMARY_VERSION_KEY = "resume_version"
+
+
+def refresh_summary_version(db: Storage) -> int:
+    """Nouvelle consigne de résumé : les résumés des fiches ouvertes sont effacés, une fois,
+    pour que l'IA les refasse peu à peu (les mieux notées d'abord). En attendant, la page
+    montre l'extrait de l'annonce. Appelé en début de run, avant tout nouveau résumé."""
+    if db.get_state(SUMMARY_VERSION_KEY) == SUMMARY_VERSION:
+        return 0
+    cleared = 0
+    for opp in db.list_opportunities(statuses=["nouveau", "alerté", "à préparer"]):
+        if opp.resume:
+            db.save_opportunity(opp.model_copy(update={"resume": ""}))
+            cleared += 1
+    db.set_state(SUMMARY_VERSION_KEY, SUMMARY_VERSION)
+    if cleared:
+        log.info("IA : consigne de résumé v%s, %d résumés à refaire", SUMMARY_VERSION, cleared)
+    return cleared
+
+
 async def summarize_backlog(db: Storage, ctx: RunContext) -> None:
     """Budget IA restant : résumer les fiches ouvertes qui n'en ont pas encore
     (inventaire, fiches d'avant l'IA), les mieux notées d'abord."""
@@ -384,6 +405,7 @@ async def run(
     rules = rules or Rules.load()
     ai = ai or AIEnricher(settings.get("ai"), set(rules.types))
     if ai.active:
+        refresh_summary_version(db)
         log.info("IA active (%s), %s appels au plus", " → ".join(ai.providers),
                  ai.cfg["max_calls_per_run"])
     ctx = RunContext(settings, rules, {registered_domain(s.url) for s in sources}, now,

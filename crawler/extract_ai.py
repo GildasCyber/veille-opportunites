@@ -62,6 +62,10 @@ DEFAULTS: dict[str, Any] = {
     "groq_models": ["openai/gpt-oss-20b", "llama-3.1-8b-instant"],
     "nvidia_models": ["meta/llama-3.3-70b-instruct", "meta/llama-3.1-8b-instruct"],
 }
+# Longueur maximale gardée d'un résumé (l'IA en vise 750).
+# Version de la consigne de résumé : la changer fait refaire les résumés des fiches ouvertes.
+SUMMARY_VERSION = "2"
+SUMMARY_MAX = 900
 ENV_KEYS = {"gemini": "GEMINI_API_KEY", "groq": "GROQ_API_KEY", "nvidia": "NVIDIA_API_KEY"}
 
 PROMPT = """Tu aides un jeune diplômé en informatique (option sécurité), basé à Ouagadougou
@@ -69,8 +73,14 @@ PROMPT = """Tu aides un jeune diplômé en informatique (option sécurité), bas
 fellowships, compétitions, stages, emplois.
 
 Lis l'annonce ci-dessous et réponds UNIQUEMENT par un objet JSON avec ces clés :
-- "resume" : 2 ou 3 phrases simples en français : de quoi il s'agit, pour qui, ce qui est
-  offert (financement, durée…) et comment candidater. 350 caractères au plus. N'invente rien.
+- "resume" : un paragraphe de 4 à 6 phrases simples en français, 750 caractères au plus.
+  La 1re phrase dit clairement DE QUOI il s'agit : la nature (bourse de master, formation
+  gratuite, stage, emploi, compétition…), le domaine (cybersécurité, IA, informatique…), le
+  pays ou « en ligne », et l'organisme. Puis : qui peut candidater (nationalités, niveau
+  d'études, âge, expérience) et si un Burkinabè semble admis ; ce qui est offert
+  (financement, durée, avantages) ; la date limite ; comment candidater.
+  Ne cite que ce qui est dans le texte : si une information manque, dis-le brièvement
+  (ex. « Date limite non précisée »). N'invente rien.
 - "type" : un seul choix parmi {types}, ou null.
 - "date_limite", "ouverture", "debut" : dates au format AAAA-MM-JJ, ou null si absentes.
 - "cout" : "gratuit", "partiel", "payant" ou "inconnu".
@@ -108,7 +118,7 @@ class AIFields(BaseModel):
     @classmethod
     def _short(cls, v: str) -> str:
         v = " ".join((v or "").split())
-        return v if len(v) <= 500 else v[:499].rsplit(" ", 1)[0] + "…"
+        return v if len(v) <= SUMMARY_MAX else v[: SUMMARY_MAX - 1].rsplit(" ", 1)[0] + "…"
 
     @field_validator("date_limite", "ouverture", "debut", "age_max", "cout", mode="before")
     @classmethod
