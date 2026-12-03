@@ -11,6 +11,7 @@ from crawler.collectors.keyword import (
     keyword_sources,
     wordpress_url,
 )
+from crawler.http import FetchError
 from crawler.models import Keyword
 from crawler.notify.telegram import TelegramNotifier
 from crawler.pipeline import run
@@ -155,3 +156,24 @@ async def test_gdelt_one_query_per_run_even_with_crawl():
                       now_fn=lambda: now + timedelta(minutes=15))
         assert seen.count("api.gdeltproject.org") == 2 and "wp.org" in seen
         assert db.get_snapshot("kw-k1") and db.get_snapshot("kw-k2")
+
+
+async def test_google_alerts_url_never_appears_in_errors(monkeypatch):
+    """L'adresse du flux est secrète : une erreur ne montre que l'adresse de façade."""
+    secret = "https://www.google.com/alerts/feeds/1234567/890"
+    monkeypatch.setenv("GOOGLE_ALERTS_FEEDS", f"k19={secret}")
+
+    def handler(request):
+        if request.url.path == "/robots.txt":
+            return httpx.Response(404)
+        return httpx.Response(404)
+
+    src = keyword_sources([kw("k19", "google_alerts")], SETTINGS)[0]
+    async with make_client(handler) as client:
+        try:
+            await collect_keyword(src, client)
+        except FetchError as exc:
+            message = str(exc)
+        else:
+            raise AssertionError("une erreur était attendue")
+    assert "1234567" not in message and "google.com/alerts" in message

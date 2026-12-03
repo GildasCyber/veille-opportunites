@@ -26,7 +26,7 @@ from urllib.parse import quote_plus
 
 from crawler.collectors.base import CollectResult, UnsupportedSource, register
 from crawler.collectors.rss import parse_feed
-from crawler.http import PoliteClient
+from crawler.http import FetchError, PoliteClient
 from crawler.models import Keyword, Source
 
 log = logging.getLogger(__name__)
@@ -127,5 +127,13 @@ async def collect_keyword(source: Source, client: PoliteClient) -> CollectResult
         url = alerts_feeds().get(key, "")
         if not url:
             raise UnsupportedSource(f"flux Google Alerts absent pour {key}")
-    resp = await client.get(url)
+        try:
+            resp = await client.get(url)
+        except FetchError as exc:
+            # L'adresse du flux est secrète : elle ne doit apparaître ni dans les journaux
+            # publics d'Actions, ni dans la base commitée.
+            raise FetchError(exc.kind, str(exc).replace(url, source.url),
+                             exc.status) from None
+    else:
+        resp = await client.get(url)
     return CollectResult(kind="items", items=parse_feed(resp.text))
