@@ -135,3 +135,14 @@ def test_jobs_that_never_push_do_not_keep_the_token():
 def test_dependabot_watches_actions_and_python():
     cfg = yaml.safe_load((WORKFLOWS.parent / "dependabot.yml").read_text(encoding="utf-8"))
     assert {u["package-ecosystem"] for u in cfg["updates"]} == {"github-actions", "pip"}
+
+
+def test_relaunch_retries_github_api_calls():
+    relaunch = load("crawl.yml")["jobs"]["relaunch"]
+    for step in relaunch["steps"]:
+        script = step.get("run", "")
+        if "gh " not in script:
+            continue
+        assert "retry()" in script and "10 30 60" in script
+        calls = [ln for ln in script.splitlines() if "gh run list" in ln or "gh workflow run" in ln]
+        assert calls and all("retry gh" in ln for ln in calls)

@@ -68,7 +68,9 @@ def normalize_line(line: str, today: date | None = None) -> str:
     if not line or RE_URL_ONLY.match(line) or RE_TOKEN_ONLY.match(line):
         return ""
     for pat in today_patterns(today or date.today()):
-        line = re.sub(re.escape(pat), "<DATE_DU_JOUR>", line, flags=re.IGNORECASE)
+        # Pas collé à un chiffre : le 5 décembre ne doit pas avaler « 15 December 2026 ».
+        line = re.sub(rf"(?<!\d){re.escape(pat)}(?!\d)", "<DATE_DU_JOUR>", line,
+                      flags=re.IGNORECASE)
     line = RE_COPYRIGHT.sub("", line)
     line = RE_RELATIVE.sub("<RELATIF>", line)
     line = RE_COUNTER.sub(lambda m: "<N> " + m.group(0).split()[-1], line)
