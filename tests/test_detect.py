@@ -139,3 +139,11 @@ def test_url_only_lines_are_dropped():
 def test_id_like_lines_are_dropped():
     text = "654c6aaa25ad4751986d2b4fdcf3da6f-b7d405fc-078f\nMicrosoft Datacenter Academy\n2027"
     assert normalize_text(text, TODAY) == "Microsoft Datacenter Academy\n2027"
+
+
+def test_today_date_does_not_eat_a_longer_date():
+    today = date(2026, 12, 5)
+    line = "Application deadline: 15 December 2026, opened 5 December 2026"
+    assert normalize_line(line, today) == (
+        "Application deadline: 15 December 2026, opened <DATE_DU_JOUR>")
+    assert normalize_line("2026-12-05", today) == "<DATE_DU_JOUR>"

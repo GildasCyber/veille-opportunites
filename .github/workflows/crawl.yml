@@ -95,11 +95,15 @@ jobs:
       - name: Relancer crawl (sauf si un autre crawl tourne déjà)
         # Évite de multiplier les chaînes quand le planning GitHub lance aussi des runs.
         run: |
-          others=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml --limit 20 \
+          # Réessaie 3 fois (10 s, 30 s, 60 s) : l'API GitHub renvoie parfois une erreur 502
+          # passagère, qui a cassé la chaîne le 2026-12-04.
+          retry() { for d in 10 30 60 0; do "$@" && return 0; [ "$d" = 0 ] && return 1;
+            echo "Échec de « $1 $2 », nouvel essai dans $d s." >&2; sleep "$d"; done; }
+          others=$(retry gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml --limit 20 \
             --json databaseId,status \
             --jq "[.[] | select(.status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
           if [ "$others" = 0 ]; then
-            gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+            retry gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
             echo "Prochain crawl lancé."
           else
             echo "Un autre crawl est déjà en cours ou en attente : pas de relance."
@@ -110,16 +114,20 @@ jobs:
         # Le planning de GitHub peut ne jamais déclencher daily (constaté le 2026-12-02) :
         # la chaîne de crawl, elle, tourne toutes les 13 min et sert de filet de sécurité.
         run: |
+          # Réessaie 3 fois (10 s, 30 s, 60 s) : l'API GitHub renvoie parfois une erreur 502
+          # passagère, qui a cassé la chaîne le 2026-12-04.
+          retry() { for d in 10 30 60 0; do "$@" && return 0; [ "$d" = 0 ] && return 1;
+            echo "Échec de « $1 $2 », nouvel essai dans $d s." >&2; sleep "$d"; done; }
           now=$(date -u +%H%M)
           if [ "$now" -lt 0631 ]; then
             echo "Avant 6 h 31 UTC : daily n'est pas encore dû."
             exit 0
           fi
           today=$(date -u +%F)
-          done_today=$(gh run list --repo "$GITHUB_REPOSITORY" --workflow daily.yml --limit 20 \
+          done_today=$(retry gh run list --repo "$GITHUB_REPOSITORY" --workflow daily.yml --limit 20 \
             --json createdAt --jq "[.[] | select(.createdAt >= \"${today}T06:00:00Z\")] | length")
           if [ "$done_today" = 0 ]; then
-            gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref main
+            retry gh workflow run daily.yml --repo "$GITHUB_REPOSITORY" --ref main
             echo "daily lancé (aucun run aujourd'hui)."
           else
             echo "daily a déjà tourné aujourd'hui."
