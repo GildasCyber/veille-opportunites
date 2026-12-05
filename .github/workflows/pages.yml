@@ -38,7 +38,7 @@ jobs:
         with:
           # Le jeton GitHub n'est pas gardé sur le disque : ce job ne pousse rien.
           persist-credentials: false
-      - uses: actions/setup-python@v5
+      - uses: actions/setup-python@v7
         with:
           python-version: "3.12"
           cache: pip
