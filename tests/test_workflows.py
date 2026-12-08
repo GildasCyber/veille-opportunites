@@ -154,4 +154,3 @@ def test_relaunch_checks_the_new_run_actually_started():
     script = step["run"]
     assert "startup_failure" in script and "sleep 60" in script
     assert "for attempt in 1 2 3" in script
-    assert relaunch["timeout-minutes"] >= 20

@@ -86,7 +86,7 @@ jobs:
     # Relance même si le crawl a échoué, mais pas si le run a été annulé à la main.
     if: ${{ !cancelled() && vars.CRAWL_CHAIN != 'off' }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 20
     permissions:
       actions: write  # nécessaire pour lancer un workflow
     steps:
