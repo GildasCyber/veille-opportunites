@@ -146,3 +146,12 @@ def test_relaunch_retries_github_api_calls():
         assert "retry()" in script and "10 30 60" in script
         calls = [ln for ln in script.splitlines() if "gh run list" in ln or "gh workflow run" in ln]
         assert calls and all("retry gh" in ln for ln in calls)
+
+
+def test_relaunch_checks_the_new_run_actually_started():
+    relaunch = load("crawl.yml")["jobs"]["relaunch"]
+    step = next(s for s in relaunch["steps"] if "gh workflow run crawl.yml" in s.get("run", ""))
+    script = step["run"]
+    assert "startup_failure" in script and "sleep 60" in script
+    assert "for attempt in 1 2 3" in script
+    assert relaunch["timeout-minutes"] >= 20
