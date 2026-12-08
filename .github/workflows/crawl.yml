@@ -103,8 +103,19 @@ jobs:
             --json databaseId,status \
             --jq "[.[] | select(.status != \"completed\" and .databaseId != $GITHUB_RUN_ID)] | length")
           if [ "$others" = 0 ]; then
-            retry gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
-            echo "Prochain crawl lancé."
+            # Un run lancé peut ne jamais démarrer (startup_failure, constaté le 2026-12-07) :
+            # on vérifie 60 s après et on relance, au plus 2 fois de plus.
+            for attempt in 1 2 3; do
+              since=$(date -u +%Y-%m-%dT%H:%M:%SZ)
+              retry gh workflow run crawl.yml --repo "$GITHUB_REPOSITORY" --ref main
+              echo "Prochain crawl lancé (essai $attempt)."
+              sleep 60
+              state=$(retry gh run list --repo "$GITHUB_REPOSITORY" --workflow crawl.yml --limit 5 \
+                --json createdAt,conclusion \
+                --jq "[.[] | select(.createdAt >= \"$since\")][0].conclusion // \"\"")
+              [ "$state" = startup_failure ] || break
+              echo "Le run n'a pas démarré (startup_failure) : nouvelle relance." >&2
+            done
           else
             echo "Un autre crawl est déjà en cours ou en attente : pas de relance."
           fi
