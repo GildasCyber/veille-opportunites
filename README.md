@@ -4,9 +4,7 @@ Un crawler **gratuit** qui surveille directement à la source les bourses, bootc
 emplois, compétitions et conférences tech (cybersécurité, IA, réseaux, cloud) accessibles
 depuis le Burkina Faso, et qui alerte sur **Telegram** avant les sites relais.
 
-Il tourne sur GitHub Actions, garde son état dans un fichier SQLite (`data/veille.db`) et ne
-coûte rien. Le cahier des charges complet est dans
-[`docs/cahier-des-charges.md`](docs/cahier-des-charges.md).
+
 
 ## Comment ça marche (v0)
 
